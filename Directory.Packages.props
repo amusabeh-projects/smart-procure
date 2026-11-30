@@ -1,6 +1,8 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Lets the PackageVersion entries below also override versions pulled in transitively. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <!-- Versions were current when written; run `dotnet outdated` or bump to the latest 10.0.x patch. -->
   <ItemGroup>
@@ -22,5 +24,19 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.7.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+  </ItemGroup>
+
+  <!--
+    Security pins for transitive dependencies (NU1902/NU1903). Remove a pin once the package that
+    brings it in ships a fixed version itself.
+    - System.Security.Cryptography.Xml / Pkcs: via Microsoft.Data.SqlClient. Latest advisories fixed in 10.0.13 (Pkcs) / 10.0.10 (Xml).
+    - Microsoft.OpenApi: via Microsoft.AspNetCore.OpenApi. GHSA-v5pm-xwqc-g5wc fixed in 2.7.5.
+    - SSH.NET: via Testcontainers (tests only). GHSA-mggc-4xg6-vcxf, GHSA-q939-rpr3-3284 fixed in 2026.0.0.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.13" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageVersion Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
   </ItemGroup>
 </Project>

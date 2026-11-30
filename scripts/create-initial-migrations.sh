@@ -31,8 +31,9 @@ src = src.replace("using Microsoft.EntityFrameworkCore.Migrations;",
                   "using Microsoft.EntityFrameworkCore.Migrations;\nusing SmartProcure.Persistence.Security;", 1)
 src = re.sub(r"(protected override void Up\(MigrationBuilder migrationBuilder\)\s*\{)",
              r"\1\n            migrationBuilder.ApplyTenantSecurity();", src, count=1)
+down_sql = 'migrationBuilder.Sql("IF OBJECT_ID(N\'[security].[TenantIsolation]\') IS NOT NULL DROP SECURITY POLICY [security].[TenantIsolation];");'
 src = re.sub(r"(protected override void Down\(MigrationBuilder migrationBuilder\)\s*\{)",
-             r"\1\n            migrationBuilder.Sql(\"IF OBJECT_ID(N'[security].[TenantIsolation]') IS NOT NULL DROP SECURITY POLICY [security].[TenantIsolation];\");", src, count=1)
+             lambda m: m.group(1) + "\n            " + down_sql, src, count=1)
 open(path, "w").write(src)
 PY
 
