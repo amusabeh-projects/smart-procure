@@ -31,7 +31,7 @@ internal sealed class RequestTypeBehaviorConverter() : ValueConverter<RequestTyp
 internal sealed class RequestTypeBehaviorComparer() : ValueComparer<RequestTypeBehavior>(
     (a, b) => a == b, // records compare by value
     v => v.GetHashCode(),
-    v => v with { });
+    v => v); // immutable record: the instance itself is a safe snapshot
 
 internal sealed class WorkflowDefinitionConfig : IEntityTypeConfiguration<WorkflowDefinition>
 {
