@@ -1,0 +1,28 @@
+-- Development principals for the docker-compose SQL Server. Run once as sa AFTER migrations.
+-- Azure: replace logins with Microsoft Entra / contained users; keep the same user names,
+-- because the RLS predicate checks USER_NAME() = 'app_platform'.
+
+USE [master];
+IF SUSER_ID(N'app_tenant') IS NULL CREATE LOGIN app_tenant WITH PASSWORD = 'Tenant_Dev_2026!', CHECK_POLICY = OFF;
+IF SUSER_ID(N'app_platform') IS NULL CREATE LOGIN app_platform WITH PASSWORD = 'Platform_Dev_2026!', CHECK_POLICY = OFF;
+GO
+
+USE [SmartProcure];
+IF USER_ID(N'app_tenant') IS NULL CREATE USER app_tenant FOR LOGIN app_tenant;
+IF USER_ID(N'app_platform') IS NULL CREATE USER app_platform FOR LOGIN app_platform;
+GO
+
+-- Tenant API: data in tenant schemas only. RLS limits every row to SESSION_CONTEXT('TenantId').
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::org TO app_tenant;
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::catalog TO app_tenant;
+-- Add supplier, process, procurement, inventory, common as their migrations land.
+-- Append-only tables (AuditLogs, InventoryTransactions, ...) get DENY UPDATE, DELETE to app_tenant.
+GO
+
+-- Platform API and jobs: platform + identity read/write; tenant schemas read-only (RLS bypass by user name).
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;
+GRANT SELECT ON SCHEMA::org TO app_platform;
+GRANT SELECT ON SCHEMA::catalog TO app_platform;
+GRANT VIEW DEFINITION TO app_platform; -- lets the startup check read sys.security_predicates
+GO

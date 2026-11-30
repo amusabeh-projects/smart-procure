@@ -1,0 +1,92 @@
+using System.Reflection;
+using Microsoft.EntityFrameworkCore;
+using SmartProcure.Application.Abstractions;
+using SmartProcure.Domain.Catalog;
+using SmartProcure.Domain.Common;
+using SmartProcure.Domain.Organizations;
+using SmartProcure.Persistence.Configurations.App;
+using SmartProcure.Persistence.Conventions;
+
+namespace SmartProcure.Persistence;
+
+/// <summary>
+/// Tenant-scoped context. Every ITenantOwned entity gets a named tenant filter, a (TenantId, Id)
+/// alternate key for composite foreign keys, and — if soft-deletable — a named soft-delete filter.
+/// </summary>
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenant)
+    : DbContext(options), IAppDbContext
+{
+    public const string MigrationsHistoryTable = "__AppMigrationsHistory";
+
+    // Read inside query filters. EF Core parameterizes DbContext members, so the cached model is
+    // shared across tenants and each query gets the current tenant's value.
+    private Guid? CurrentTenantId => tenant.TenantId;
+
+    public DbSet<Organization> Organizations => Set<Organization>();
+    public DbSet<OrganizationSetting> OrganizationSettings => Set<OrganizationSetting>();
+    public DbSet<TenantModule> TenantModules => Set<TenantModule>();
+    public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<CostCenter> CostCenters => Set<CostCenter>();
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+    public DbSet<WarehouseLocation> WarehouseLocations => Set<WarehouseLocation>();
+    public DbSet<OrganizationUser> OrganizationUsers => Set<OrganizationUser>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
+    public DbSet<ApprovalDelegation> ApprovalDelegations => Set<ApprovalDelegation>();
+
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
+    public DbSet<Brand> Brands => Set<Brand>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductAttributeDefinition> ProductAttributeDefinitions => Set<ProductAttributeDefinition>();
+    public DbSet<ProductAttributeValue> ProductAttributeValues => Set<ProductAttributeValue>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        SharedConventions.Apply(configurationBuilder);
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Only the tenant-side configurations; platform tables belong to PlatformDbContext.
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(AppDbContext).Assembly,
+            t => t.Namespace == typeof(OrganizationConfigurations).Namespace);
+
+        var applyTenantRules = typeof(AppDbContext).GetMethod(nameof(ApplyTenantRules), BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var applySoftDelete = typeof(AppDbContext).GetMethod(nameof(ApplySoftDeleteFilter), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
+        {
+            var clr = entityType.ClrType;
+            if (typeof(ITenantOwned).IsAssignableFrom(clr))
+            {
+                applyTenantRules.MakeGenericMethod(clr).Invoke(this, [modelBuilder]);
+            }
+            if (typeof(ISoftDeletable).IsAssignableFrom(clr))
+            {
+                applySoftDelete.MakeGenericMethod(clr).Invoke(null, [modelBuilder]);
+            }
+        }
+    }
+
+    private void ApplyTenantRules<T>(ModelBuilder modelBuilder) where T : class, ITenantOwned
+    {
+        var entity = modelBuilder.Entity<T>();
+        entity.Property<Guid>(nameof(ITenantOwned.TenantId)).IsRequired();
+        entity.HasAlternateKey(nameof(ITenantOwned.TenantId), nameof(Entity.Id));
+        // EF.Property keeps the expression translatable for any T (no interface member access).
+        entity.HasQueryFilter(QueryFilters.Tenant, e => EF.Property<Guid>(e, nameof(ITenantOwned.TenantId)) == CurrentTenantId);
+
+        if (typeof(AggregateRoot).IsAssignableFrom(typeof(T)))
+        {
+            entity.Property<byte[]>(nameof(AggregateRoot.RowVersion)).IsRowVersion();
+        }
+    }
+
+    private static void ApplySoftDeleteFilter<T>(ModelBuilder modelBuilder) where T : class, ISoftDeletable
+    {
+        modelBuilder.Entity<T>().HasQueryFilter(QueryFilters.SoftDelete, e => !EF.Property<bool>(e, nameof(ISoftDeletable.IsDeleted)));
+    }
+}

@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SmartProcure.Domain/SmartProcure.Domain.csproj" />
+    <Project Path="src/SmartProcure.Application/SmartProcure.Application.csproj" />
+    <Project Path="src/SmartProcure.Persistence/SmartProcure.Persistence.csproj" />
+    <Project Path="src/SmartProcure.Infrastructure/SmartProcure.Infrastructure.csproj" />
+    <Project Path="src/SmartProcure.API/SmartProcure.API.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SmartProcure.Domain.Tests/SmartProcure.Domain.Tests.csproj" />
+    <Project Path="tests/SmartProcure.Isolation.Tests/SmartProcure.Isolation.Tests.csproj" />
+    <Project Path="tests/SmartProcure.Architecture.Tests/SmartProcure.Architecture.Tests.csproj" />
+  </Folder>
+  <Folder Name="/solution-items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="CLAUDE.md" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

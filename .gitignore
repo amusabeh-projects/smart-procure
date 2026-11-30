@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+TestResults/
+appsettings.*.local.json
+*.DotSettings.user
+.DS_Store

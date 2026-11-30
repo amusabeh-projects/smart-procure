@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SmartProcure.Domain</RootNamespace>
+  </PropertyGroup>
+  <!-- The Domain project has no package or project references by design. -->
+</Project>

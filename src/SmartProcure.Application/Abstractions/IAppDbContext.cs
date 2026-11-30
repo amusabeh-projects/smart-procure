@@ -1,0 +1,34 @@
+using Microsoft.EntityFrameworkCore;
+using SmartProcure.Domain.Catalog;
+using SmartProcure.Domain.Organizations;
+
+namespace SmartProcure.Application.Abstractions;
+
+/// <summary>
+/// Tenant-scoped data access for handlers. Every set here is filtered to the current tenant.
+/// Platform tables are deliberately absent: they live in PlatformDbContext.
+/// </summary>
+public interface IAppDbContext
+{
+    DbSet<Organization> Organizations { get; }
+    DbSet<OrganizationSetting> OrganizationSettings { get; }
+    DbSet<TenantModule> TenantModules { get; }
+    DbSet<Branch> Branches { get; }
+    DbSet<Department> Departments { get; }
+    DbSet<CostCenter> CostCenters { get; }
+    DbSet<Warehouse> Warehouses { get; }
+    DbSet<WarehouseLocation> WarehouseLocations { get; }
+    DbSet<OrganizationUser> OrganizationUsers { get; }
+    DbSet<Role> Roles { get; }
+    DbSet<UserRoleAssignment> UserRoleAssignments { get; }
+    DbSet<ApprovalDelegation> ApprovalDelegations { get; }
+
+    DbSet<ProductCategory> ProductCategories { get; }
+    DbSet<UnitOfMeasure> UnitsOfMeasure { get; }
+    DbSet<Brand> Brands { get; }
+    DbSet<Product> Products { get; }
+    DbSet<ProductAttributeDefinition> ProductAttributeDefinitions { get; }
+    DbSet<ProductAttributeValue> ProductAttributeValues { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

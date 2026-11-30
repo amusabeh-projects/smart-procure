@@ -1,0 +1,41 @@
+# SmartProcure – rules for Claude Code
+
+Multi-tenant procurement and inventory SaaS. .NET 10, EF Core 10, SQL Server / Azure SQL, Angular (Phase 3+).
+
+## Specs (source of truth)
+- Phase 1 Architecture & Analysis v1.3 (approved): https://claude.ai/artifact/LrYAatVtdrCd62t13WizmH
+- Phase 2 Database Design & Multi-Tenancy: https://claude.ai/artifact/Xzw5KhUASpdfGbaQ8x9vrM
+Follow them. Ask before deviating, and update the spec when a decision changes.
+
+## Non-negotiable tenancy rules
+- Every tenant-owned entity inherits `TenantEntity` (or `AuditableTenantEntity` / `AggregateRoot`). Never set `TenantId` by hand; the write guard stamps it.
+- Never read a tenant id from a request body, route, query string or header. Use `ITenantContext` only.
+- Never call `IgnoreQueryFilters` with `QueryFilters.Tenant` outside platform code. Ignoring `QueryFilters.SoftDelete` is fine.
+- Raw SQL / Dapper must run on a connection opened by `AppDbContext` (so SESSION_CONTEXT is set) and must still filter by `TenantId`.
+- Background jobs carry `TenantId` in the message and call `ITenantContextSetter.SetTenant` before touching data.
+- Every new tenant table needs: entity + `IEntityTypeConfiguration` in `Configurations/App`, a `DbSet` on `AppDbContext`/`IAppDbContext`, regenerated `tenant-security.sql` (run the Isolation tests), a migration calling `migrationBuilder.ApplyTenantSecurity()`, and a row in the isolation tests.
+
+## Data rules
+- Money: `decimal(19,4)` + `CurrencyCode char(3)`; exchange rates `decimal(19,8)`; quantities `decimal(18,4)` in base units; factors `decimal(18,6)`.
+- Timestamps UTC `datetime2(3)`. Translatable names are `TranslatedText` (JSON). Custom fields are JSON validated against definitions.
+- Enums are `byte`, explicit values, never renumbered; each has a CHECK constraint (`HasEnumCheck`).
+- No hard deletes on documents or append-only tables. Master data is soft-deleted (`ISoftDeletable`).
+- Unique indexes on tenant tables lead with `TenantId`. FKs are `DeleteBehavior.NoAction`.
+
+## Workflow
+- `dotnet build` and `dotnet test` before every commit. Isolation tests must pass (Docker required).
+- Small commits, one step of the Phase 2 plan (spec section 9) at a time.
+
+## Phase 2 status
+Done: steps 1–3 (skeleton, domain base, tenancy plumbing), step 4 for platform/identity (5 tables), org (13) and catalog (7),
+RLS + composite tenant FKs (generated script), isolation tests 6–12, architecture tests.
+
+Next, in order (spec section 4 has every column, key and index):
+1. `supplier` schema – 6 tables.
+2. `process` schema – 10 tables (published versions immutable: add an INSTEAD OF UPDATE trigger via migration SQL).
+3. `procurement` schema – 9 tables.
+4. `inventory` schema – 12 tables + `IInventoryPostingService` (spec section 5.3).
+5. `common` schema – 10 tables, `AuditInterceptor` writing AuditLogs, outbox.
+6. Remaining platform/identity/ref tables (PlanFeatures, Industries, IndustryTemplates, ModuleDefinitions, PermissionDefinitions, PlatformUsers, RefreshTokens, VerificationTokens, SupplierAccounts, ref.*).
+7. Document numbering service (spec 5.1), TenantProvisioningService + Restaurant template (spec 7.3).
+After each schema: regenerate the security script, add a migration, extend the isolation tests.
