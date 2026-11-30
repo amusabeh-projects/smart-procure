@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Organizations;
+using SmartProcure.Domain.Processes;
 using SmartProcure.Domain.Suppliers;
 
 namespace SmartProcure.Application.Abstractions;
@@ -37,6 +38,17 @@ public interface IAppDbContext
     DbSet<SupplierDocument> SupplierDocuments { get; }
     DbSet<SupplierProduct> SupplierProducts { get; }
     DbSet<SupplierPriceHistoryEntry> SupplierPriceHistory { get; }
+
+    DbSet<RequestType> RequestTypes { get; }
+    DbSet<RequestTypeVersion> RequestTypeVersions { get; }
+    DbSet<CustomFieldDefinition> CustomFieldDefinitions { get; }
+    DbSet<WorkflowDefinition> WorkflowDefinitions { get; }
+    DbSet<WorkflowVersion> WorkflowVersions { get; }
+    DbSet<WorkflowStage> WorkflowStages { get; }
+    DbSet<StageApproverRule> StageApproverRules { get; }
+    DbSet<StageCondition> StageConditions { get; }
+    DbSet<DocumentTemplate> DocumentTemplates { get; }
+    DbSet<DocumentSequence> DocumentSequences { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

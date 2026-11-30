@@ -30,7 +30,9 @@ public sealed class SecurityScriptTests
         {
             var path = FindSourcePath();
             if (path is not null) File.WriteAllText(path, generated);
-            Assert.Fail($"tenant-security.sql was out of date and has been regenerated at {path ?? "(source not found)"}. Commit it and add a migration calling ApplyTenantSecurity().");
+            Assert.Fail(
+                $"tenant-security.sql was out of date and has been regenerated at {path ?? "(source not found)"}. " +
+                "Commit it and add a migration calling ApplyTenantSecurity(). Generated script:\n" + generated);
         }
     }
 

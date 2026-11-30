@@ -7,6 +7,7 @@ using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Platform;
+using SmartProcure.Domain.Processes;
 using SmartProcure.Domain.Suppliers;
 using SmartProcure.Infrastructure.Tenancy;
 using SmartProcure.Persistence;
@@ -43,6 +44,12 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public sealed record TenantSeed(Guid UnitId, Guid ProductId, Guid SupplierId, Guid SupplierProductId);
 
+    /// <summary>Per-tenant seed: a published one-stage workflow and a published request type using it.</summary>
+    public ProcessSeed AlphaProcess { get; private set; } = null!;
+    public ProcessSeed BetaProcess { get; private set; } = null!;
+
+    public sealed record ProcessSeed(Guid WorkflowVersionId, Guid StageId, Guid RequestTypeId, Guid RequestTypeVersionId);
+
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
@@ -68,8 +75,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         {
             await app.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
         }
-        await ExecuteBatchesAsync(AdminConnectionString,
-            TenantSecurityScriptGenerator.SplitBatches(TenantSecurityScriptGenerator.LoadEmbeddedScript()));
+        await ExecuteBatchesAsync(AdminConnectionString, TenantSecurityScriptGenerator.AllSecurityBatches());
         await CreatePrincipalsAsync();
         await SeedAsync();
     }
@@ -108,6 +114,39 @@ public sealed class SqlServerFixture : IAsyncLifetime
         BetaBranchId = await SeedTenantAsync(BetaId, "BETA");
         Alpha = await SeedCatalogAndSuppliersAsync(AlphaId, "ALPHA");
         Beta = await SeedCatalogAndSuppliersAsync(BetaId, "BETA");
+        AlphaProcess = await SeedProcessAsync(AlphaId, "ALPHA");
+        BetaProcess = await SeedProcessAsync(BetaId, "BETA");
+    }
+
+    private async Task<ProcessSeed> SeedProcessAsync(Guid tenantId, string prefix)
+    {
+        await using var db = NewAppContext(tenantId);
+
+        // 1. Draft workflow with one stage (approver: requester's manager), saved as a draft.
+        var definition = new WorkflowDefinition($"{prefix}-WF", TranslatedText.Of("en", "Standard approval"), WorkflowAppliesTo.Request);
+        var workflow = new WorkflowVersion(definition.Id, 1);
+        var stage = workflow.AddStage(TranslatedText.Of("en", "Manager"), StageMode.Sequential);
+        workflow.AddApprover(1, ApproverRuleType.RequesterManager);
+        db.WorkflowDefinitions.Add(definition);
+        db.WorkflowVersions.Add(workflow);
+        await db.SaveChangesAsync();
+
+        // 2. Publish in its own save (the triggers refuse stage rows under a published version).
+        workflow.Publish(DateTime.UtcNow);
+        await db.SaveChangesAsync();
+
+        // 3. Request type with a draft version, then publish it and make it current.
+        var requestType = new RequestType($"{prefix}-SUPPLY", TranslatedText.Of("en", "Supply request"));
+        var version = new RequestTypeVersion(requestType.Id, 1, RequestTypeBehavior.Purchase, workflow.Id, "REQ");
+        db.RequestTypes.Add(requestType);
+        db.RequestTypeVersions.Add(version);
+        await db.SaveChangesAsync();
+
+        version.Publish(workflow, DateTime.UtcNow);
+        requestType.UseVersion(version);
+        await db.SaveChangesAsync();
+
+        return new ProcessSeed(workflow.Id, stage.Id, requestType.Id, version.Id);
     }
 
     private async Task<TenantSeed> SeedCatalogAndSuppliersAsync(Guid tenantId, string prefix)
@@ -156,12 +195,14 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::catalog TO app_tenant;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::supplier TO app_tenant;",
             "DENY UPDATE, DELETE ON supplier.SupplierPriceHistory TO app_tenant;", // append-only
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::process TO app_tenant;",
             "CREATE USER app_platform FOR LOGIN app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;",
             "GRANT SELECT ON SCHEMA::org TO app_platform;",
             "GRANT SELECT ON SCHEMA::catalog TO app_platform;",
             "GRANT SELECT ON SCHEMA::supplier TO app_platform;",
+            "GRANT SELECT ON SCHEMA::process TO app_platform;",
         ]);
     }
 

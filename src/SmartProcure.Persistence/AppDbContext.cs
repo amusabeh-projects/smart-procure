@@ -4,6 +4,7 @@ using SmartProcure.Application.Abstractions;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Organizations;
+using SmartProcure.Domain.Processes;
 using SmartProcure.Domain.Suppliers;
 using SmartProcure.Persistence.Configurations.App;
 using SmartProcure.Persistence.Conventions;
@@ -49,6 +50,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<SupplierDocument> SupplierDocuments => Set<SupplierDocument>();
     public DbSet<SupplierProduct> SupplierProducts => Set<SupplierProduct>();
     public DbSet<SupplierPriceHistoryEntry> SupplierPriceHistory => Set<SupplierPriceHistoryEntry>();
+
+    public DbSet<RequestType> RequestTypes => Set<RequestType>();
+    public DbSet<RequestTypeVersion> RequestTypeVersions => Set<RequestTypeVersion>();
+    public DbSet<CustomFieldDefinition> CustomFieldDefinitions => Set<CustomFieldDefinition>();
+    public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
+    public DbSet<WorkflowVersion> WorkflowVersions => Set<WorkflowVersion>();
+    public DbSet<WorkflowStage> WorkflowStages => Set<WorkflowStage>();
+    public DbSet<StageApproverRule> StageApproverRules => Set<StageApproverRule>();
+    public DbSet<StageCondition> StageConditions => Set<StageCondition>();
+    public DbSet<DocumentTemplate> DocumentTemplates => Set<DocumentTemplate>();
+    public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
