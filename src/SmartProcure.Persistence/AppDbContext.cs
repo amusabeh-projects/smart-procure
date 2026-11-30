@@ -4,6 +4,7 @@ using SmartProcure.Application.Abstractions;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Organizations;
+using SmartProcure.Domain.Suppliers;
 using SmartProcure.Persistence.Configurations.App;
 using SmartProcure.Persistence.Conventions;
 
@@ -41,6 +42,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductAttributeDefinition> ProductAttributeDefinitions => Set<ProductAttributeDefinition>();
     public DbSet<ProductAttributeValue> ProductAttributeValues => Set<ProductAttributeValue>();
+
+    public DbSet<PaymentTerm> PaymentTerms => Set<PaymentTerm>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<SupplierContact> SupplierContacts => Set<SupplierContact>();
+    public DbSet<SupplierDocument> SupplierDocuments => Set<SupplierDocument>();
+    public DbSet<SupplierProduct> SupplierProducts => Set<SupplierProduct>();
+    public DbSet<SupplierPriceHistoryEntry> SupplierPriceHistory => Set<SupplierPriceHistoryEntry>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

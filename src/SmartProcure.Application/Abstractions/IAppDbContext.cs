@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Organizations;
+using SmartProcure.Domain.Suppliers;
 
 namespace SmartProcure.Application.Abstractions;
 
@@ -29,6 +30,13 @@ public interface IAppDbContext
     DbSet<Product> Products { get; }
     DbSet<ProductAttributeDefinition> ProductAttributeDefinitions { get; }
     DbSet<ProductAttributeValue> ProductAttributeValues { get; }
+
+    DbSet<PaymentTerm> PaymentTerms { get; }
+    DbSet<Supplier> Suppliers { get; }
+    DbSet<SupplierContact> SupplierContacts { get; }
+    DbSet<SupplierDocument> SupplierDocuments { get; }
+    DbSet<SupplierProduct> SupplierProducts { get; }
+    DbSet<SupplierPriceHistoryEntry> SupplierPriceHistory { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
