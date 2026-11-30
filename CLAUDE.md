@@ -27,11 +27,11 @@ Follow them. Ask before deviating, and update the spec when a decision changes.
 - Small commits, one step of the Phase 2 plan (spec section 9) at a time.
 
 ## Phase 2 status
-Done: steps 1–3 (skeleton, domain base, tenancy plumbing), step 4 for platform/identity (5 tables), org (13) and catalog (7),
-RLS + composite tenant FKs (generated script), isolation tests 6–12, architecture tests.
+Done: steps 1–3 (skeleton, domain base, tenancy plumbing), step 4 for platform/identity (5 tables), org (13), catalog (7)
+and supplier (6), RLS + composite tenant FKs (generated script), isolation tests 6–12, architecture tests.
 
 Next, in order (spec section 4 has every column, key and index):
-1. `supplier` schema – 6 tables.
+1. ~~`supplier` schema – 6 tables.~~ Done; its migration is generated with `./scripts/add-migration.sh App_0004_Supplier`.
 2. `process` schema – 10 tables (published versions immutable: add an INSTEAD OF UPDATE trigger via migration SQL).
 3. `procurement` schema – 9 tables.
 4. `inventory` schema – 12 tables + `IInventoryPostingService` (spec section 5.3).
@@ -39,3 +39,9 @@ Next, in order (spec section 4 has every column, key and index):
 6. Remaining platform/identity/ref tables (PlanFeatures, Industries, IndustryTemplates, ModuleDefinitions, PermissionDefinitions, PlatformUsers, RefreshTokens, VerificationTokens, SupplierAccounts, ref.*).
 7. Document numbering service (spec 5.1), TenantProvisioningService + Restaurant template (spec 7.3).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
+
+## Adding a migration
+`./scripts/add-migration.sh App_00NN_Name` (tenant tables) or `./scripts/add-migration.sh Platform_00NN_Name --platform`.
+For tenant tables it wraps Up with `ApplyTenantSecurity()` and drops the RLS policy first in Down (the policy is
+schema-bound). Append-only tables also need a `DENY UPDATE, DELETE ... TO app_tenant` line in
+`deploy/sql/principals.dev.sql` and in the isolation fixture.

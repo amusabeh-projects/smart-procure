@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using SmartProcure.Application.Abstractions;
+using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Platform;
+using SmartProcure.Domain.Suppliers;
 using SmartProcure.Infrastructure.Tenancy;
 using SmartProcure.Persistence;
 using SmartProcure.Persistence.Interceptors;
@@ -34,6 +36,12 @@ public sealed class SqlServerFixture : IAsyncLifetime
     public Guid BetaId { get; } = SequentialGuid.NewGuid();
     public Guid AlphaBranchId { get; private set; }
     public Guid BetaBranchId { get; private set; }
+
+    /// <summary>Per-tenant seed: one unit, category, product, supplier (with a contact) and supplier price.</summary>
+    public TenantSeed Alpha { get; private set; } = null!;
+    public TenantSeed Beta { get; private set; } = null!;
+
+    public sealed record TenantSeed(Guid UnitId, Guid ProductId, Guid SupplierId, Guid SupplierProductId);
 
     public async Task InitializeAsync()
     {
@@ -98,6 +106,28 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
         AlphaBranchId = await SeedTenantAsync(AlphaId, "ALPHA");
         BetaBranchId = await SeedTenantAsync(BetaId, "BETA");
+        Alpha = await SeedCatalogAndSuppliersAsync(AlphaId, "ALPHA");
+        Beta = await SeedCatalogAndSuppliersAsync(BetaId, "BETA");
+    }
+
+    private async Task<TenantSeed> SeedCatalogAndSuppliersAsync(Guid tenantId, string prefix)
+    {
+        await using var db = NewAppContext(tenantId);
+        var unit = new UnitOfMeasure($"{prefix}-PCS", TranslatedText.Of("en", "Piece"), UnitDimension.Count, isSystemCopy: true);
+        var category = new ProductCategory($"{prefix}-GEN", TranslatedText.Of("en", "General"), parent: null);
+        var product = new Product($"{prefix}-SKU1", TranslatedText.Of("en", $"{prefix} product"), category.Id, unit.Id, ProductType.Stock);
+        var supplier = new Supplier($"{prefix}-SUP1", $"{prefix} Supplies", "SAR");
+        supplier.AddContact("Sales desk", "sales@example.com", null, "Sales", isPrimary: true);
+        var supplierProduct = new SupplierProduct(supplier.Id, product.Id, unit.Id, 10m, "SAR", DateTime.UtcNow);
+
+        db.UnitsOfMeasure.Add(unit);
+        db.ProductCategories.Add(category);
+        db.Products.Add(product);
+        db.Suppliers.Add(supplier);
+        db.SupplierProducts.Add(supplierProduct);
+        await db.SaveChangesAsync();
+
+        return new TenantSeed(unit.Id, product.Id, supplier.Id, supplierProduct.Id);
     }
 
     private async Task<Guid> SeedTenantAsync(Guid tenantId, string prefix)
@@ -124,11 +154,14 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "CREATE USER app_tenant FOR LOGIN app_tenant;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::org TO app_tenant;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::catalog TO app_tenant;",
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::supplier TO app_tenant;",
+            "DENY UPDATE, DELETE ON supplier.SupplierPriceHistory TO app_tenant;", // append-only
             "CREATE USER app_platform FOR LOGIN app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;",
             "GRANT SELECT ON SCHEMA::org TO app_platform;",
             "GRANT SELECT ON SCHEMA::catalog TO app_platform;",
+            "GRANT SELECT ON SCHEMA::supplier TO app_platform;",
         ]);
     }
 
