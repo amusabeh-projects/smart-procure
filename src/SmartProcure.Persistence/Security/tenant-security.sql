@@ -46,6 +46,15 @@ INSERT INTO @tables ([Name]) VALUES
     (N'[process].[WorkflowDefinitions]'),
     (N'[process].[WorkflowStages]'),
     (N'[process].[WorkflowVersions]'),
+    (N'[procurement].[ApprovalActions]'),
+    (N'[procurement].[ApprovalInstances]'),
+    (N'[procurement].[ApprovalStageInstances]'),
+    (N'[procurement].[ApprovalTasks]'),
+    (N'[procurement].[PurchaseOrderLines]'),
+    (N'[procurement].[PurchaseOrderRevisions]'),
+    (N'[procurement].[PurchaseOrders]'),
+    (N'[procurement].[RequestLines]'),
+    (N'[procurement].[Requests]'),
     (N'[supplier].[PaymentTerms]'),
     (N'[supplier].[SupplierContacts]'),
     (N'[supplier].[SupplierDocuments]'),
@@ -133,6 +142,58 @@ IF OBJECT_ID(N'[process].[WorkflowStages]', N'U') IS NOT NULL AND OBJECT_ID(N'[p
 GO
 IF OBJECT_ID(N'[process].[WorkflowVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[WorkflowDefinitions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowVersions_WorkflowDefinitionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowVersions] ADD CONSTRAINT [FK_WorkflowVersions_WorkflowDefinitionId_Tenant] FOREIGN KEY ([TenantId], [WorkflowDefinitionId]) REFERENCES [process].[WorkflowDefinitions] ([TenantId], [Id]);');
 GO
+IF OBJECT_ID(N'[procurement].[ApprovalActions]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalActions_ActorUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalActions] ADD CONSTRAINT [FK_ApprovalActions_ActorUserId_Tenant] FOREIGN KEY ([TenantId], [ActorUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalActions]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalActions_OnBehalfOfUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalActions] ADD CONSTRAINT [FK_ApprovalActions_OnBehalfOfUserId_Tenant] FOREIGN KEY ([TenantId], [OnBehalfOfUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalActions]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[ApprovalStageInstances]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalActions_StageInstanceId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalActions] ADD CONSTRAINT [FK_ApprovalActions_StageInstanceId_Tenant] FOREIGN KEY ([TenantId], [StageInstanceId]) REFERENCES [procurement].[ApprovalStageInstances] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalInstances]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[WorkflowVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalInstances_WorkflowVersionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalInstances] ADD CONSTRAINT [FK_ApprovalInstances_WorkflowVersionId_Tenant] FOREIGN KEY ([TenantId], [WorkflowVersionId]) REFERENCES [process].[WorkflowVersions] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalStageInstances]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[ApprovalInstances]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalStageInstances_ApprovalInstanceId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalStageInstances] ADD CONSTRAINT [FK_ApprovalStageInstances_ApprovalInstanceId_Tenant] FOREIGN KEY ([TenantId], [ApprovalInstanceId]) REFERENCES [procurement].[ApprovalInstances] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalTasks]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalTasks_AssigneeUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalTasks] ADD CONSTRAINT [FK_ApprovalTasks_AssigneeUserId_Tenant] FOREIGN KEY ([TenantId], [AssigneeUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalTasks]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalTasks_OnBehalfOfUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalTasks] ADD CONSTRAINT [FK_ApprovalTasks_OnBehalfOfUserId_Tenant] FOREIGN KEY ([TenantId], [OnBehalfOfUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalTasks]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[ApprovalStageInstances]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalTasks_StageInstanceId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalTasks] ADD CONSTRAINT [FK_ApprovalTasks_StageInstanceId_Tenant] FOREIGN KEY ([TenantId], [StageInstanceId]) REFERENCES [procurement].[ApprovalStageInstances] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrderLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrderLines_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrderLines] ADD CONSTRAINT [FK_PurchaseOrderLines_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrderLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrderLines_PurchaseOrderId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrderLines] ADD CONSTRAINT [FK_PurchaseOrderLines_PurchaseOrderId_Tenant] FOREIGN KEY ([TenantId], [PurchaseOrderId]) REFERENCES [procurement].[PurchaseOrders] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrderLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrderLines_PurchaseUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrderLines] ADD CONSTRAINT [FK_PurchaseOrderLines_PurchaseUnitId_Tenant] FOREIGN KEY ([TenantId], [PurchaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrderLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[RequestLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrderLines_RequestLineId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrderLines] ADD CONSTRAINT [FK_PurchaseOrderLines_RequestLineId_Tenant] FOREIGN KEY ([TenantId], [RequestLineId]) REFERENCES [procurement].[RequestLines] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrderRevisions]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrderRevisions_PurchaseOrderId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrderRevisions] ADD CONSTRAINT [FK_PurchaseOrderRevisions_PurchaseOrderId_Tenant] FOREIGN KEY ([TenantId], [PurchaseOrderId]) REFERENCES [procurement].[PurchaseOrders] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Branches]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrders_BranchId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrders] ADD CONSTRAINT [FK_PurchaseOrders_BranchId_Tenant] FOREIGN KEY ([TenantId], [BranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrders_DeliverToWarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrders] ADD CONSTRAINT [FK_PurchaseOrders_DeliverToWarehouseId_Tenant] FOREIGN KEY ([TenantId], [DeliverToWarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[PaymentTerms]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrders_PaymentTermId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrders] ADD CONSTRAINT [FK_PurchaseOrders_PaymentTermId_Tenant] FOREIGN KEY ([TenantId], [PaymentTermId]) REFERENCES [supplier].[PaymentTerms] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrders_SupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrders] ADD CONSTRAINT [FK_PurchaseOrders_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[RequestLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_RequestLines_EnteredUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[RequestLines] ADD CONSTRAINT [FK_RequestLines_EnteredUnitId_Tenant] FOREIGN KEY ([TenantId], [EnteredUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[RequestLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_RequestLines_PreferredSupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[RequestLines] ADD CONSTRAINT [FK_RequestLines_PreferredSupplierId_Tenant] FOREIGN KEY ([TenantId], [PreferredSupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[RequestLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_RequestLines_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[RequestLines] ADD CONSTRAINT [FK_RequestLines_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[RequestLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_RequestLines_RequestId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[RequestLines] ADD CONSTRAINT [FK_RequestLines_RequestId_Tenant] FOREIGN KEY ([TenantId], [RequestId]) REFERENCES [procurement].[Requests] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Branches]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_Requests_BranchId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[Requests] ADD CONSTRAINT [FK_Requests_BranchId_Tenant] FOREIGN KEY ([TenantId], [BranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[CostCenters]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_Requests_CostCenterId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[Requests] ADD CONSTRAINT [FK_Requests_CostCenterId_Tenant] FOREIGN KEY ([TenantId], [CostCenterId]) REFERENCES [org].[CostCenters] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Departments]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_Requests_DepartmentId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[Requests] ADD CONSTRAINT [FK_Requests_DepartmentId_Tenant] FOREIGN KEY ([TenantId], [DepartmentId]) REFERENCES [org].[Departments] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[RequestTypeVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_Requests_RequestTypeVersionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[Requests] ADD CONSTRAINT [FK_Requests_RequestTypeVersionId_Tenant] FOREIGN KEY ([TenantId], [RequestTypeVersionId]) REFERENCES [process].[RequestTypeVersions] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_Requests_RequesterId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[Requests] ADD CONSTRAINT [FK_Requests_RequesterId_Tenant] FOREIGN KEY ([TenantId], [RequesterId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
+GO
 IF OBJECT_ID(N'[supplier].[SupplierContacts]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierContacts_SupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierContacts] ADD CONSTRAINT [FK_SupplierContacts_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
 GO
 IF OBJECT_ID(N'[supplier].[SupplierDocuments]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierDocuments_SupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierDocuments] ADD CONSTRAINT [FK_SupplierDocuments_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
@@ -206,6 +267,24 @@ GO
 IF OBJECT_ID(N'[process].[WorkflowStages]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowStages_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowStages] ADD CONSTRAINT [FK_WorkflowStages_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
 IF OBJECT_ID(N'[process].[WorkflowVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowVersions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowVersions] ADD CONSTRAINT [FK_WorkflowVersions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalActions]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalActions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalActions] ADD CONSTRAINT [FK_ApprovalActions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalInstances]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalInstances_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalInstances] ADD CONSTRAINT [FK_ApprovalInstances_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalStageInstances]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalStageInstances_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalStageInstances] ADD CONSTRAINT [FK_ApprovalStageInstances_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[ApprovalTasks]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_ApprovalTasks_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[ApprovalTasks] ADD CONSTRAINT [FK_ApprovalTasks_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrderLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrderLines_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrderLines] ADD CONSTRAINT [FK_PurchaseOrderLines_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrderRevisions]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrderRevisions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrderRevisions] ADD CONSTRAINT [FK_PurchaseOrderRevisions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_PurchaseOrders_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[PurchaseOrders] ADD CONSTRAINT [FK_PurchaseOrders_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[RequestLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_RequestLines_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[RequestLines] ADD CONSTRAINT [FK_RequestLines_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[FK_Requests_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [procurement].[Requests] ADD CONSTRAINT [FK_Requests_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
 IF OBJECT_ID(N'[supplier].[PaymentTerms]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_PaymentTerms_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[PaymentTerms] ADD CONSTRAINT [FK_PaymentTerms_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO

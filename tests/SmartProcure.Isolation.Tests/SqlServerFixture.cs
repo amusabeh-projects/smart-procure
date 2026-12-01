@@ -7,7 +7,9 @@ using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Platform;
+using SmartProcure.Domain.Identity;
 using SmartProcure.Domain.Processes;
+using SmartProcure.Domain.Procurement;
 using SmartProcure.Domain.Suppliers;
 using SmartProcure.Infrastructure.Tenancy;
 using SmartProcure.Persistence;
@@ -49,6 +51,13 @@ public sealed class SqlServerFixture : IAsyncLifetime
     public ProcessSeed BetaProcess { get; private set; } = null!;
 
     public sealed record ProcessSeed(Guid WorkflowVersionId, Guid StageId, Guid RequestTypeId, Guid RequestTypeVersionId);
+
+    /// <summary>Per-tenant seed: a member, a submitted request in approval and an issued PO for its line.</summary>
+    public ProcurementSeed AlphaProcurement { get; private set; } = null!;
+    public ProcurementSeed BetaProcurement { get; private set; } = null!;
+
+    public sealed record ProcurementSeed(Guid MemberId, Guid RequestId, Guid RequestLineId, Guid ApprovalInstanceId,
+        Guid StageInstanceId, Guid PurchaseOrderId, Guid PurchaseOrderLineId);
 
     public async Task InitializeAsync()
     {
@@ -116,6 +125,46 @@ public sealed class SqlServerFixture : IAsyncLifetime
         Beta = await SeedCatalogAndSuppliersAsync(BetaId, "BETA");
         AlphaProcess = await SeedProcessAsync(AlphaId, "ALPHA");
         BetaProcess = await SeedProcessAsync(BetaId, "BETA");
+        AlphaProcurement = await SeedProcurementAsync(AlphaId, "alpha", AlphaBranchId, Alpha, AlphaProcess);
+        BetaProcurement = await SeedProcurementAsync(BetaId, "beta", BetaBranchId, Beta, BetaProcess);
+    }
+
+    private async Task<ProcurementSeed> SeedProcurementAsync(Guid tenantId, string prefix, Guid branchId, TenantSeed catalog, ProcessSeed process)
+    {
+        var account = new UserAccount($"{prefix}.buyer@example.com", "not-a-real-hash", "en");
+        await using (var platform = NewPlatformContext())
+        {
+            platform.UserAccounts.Add(account);
+            await platform.SaveChangesAsync();
+        }
+
+        await using var db = NewAppContext(tenantId);
+        var member = new OrganizationUser(account.Id, $"{prefix} buyer");
+        member.Activate();
+        db.OrganizationUsers.Add(member);
+
+        // Request with one line, submitted (both tenants use number REQ-0001: numbers are unique per tenant only).
+        var request = new Request(process.RequestTypeVersionId, member.Id, branchId, "SAR", 1m);
+        var line = request.AddLine(catalog.ProductId, "Paper cups", catalog.UnitId, 100m, 1m, estimatedUnitPrice: 0.5m);
+        request.Submit("REQ-0001", DateTime.UtcNow);
+        request.StartApproval();
+        db.Requests.Add(request);
+
+        // Its approval: stage 1 active, a task for the member, and one comment in the action log.
+        var approval = new ApprovalInstance(ApprovalSubjectType.Request, request.Id, process.WorkflowVersionId, 1, [1], DateTime.UtcNow);
+        var stage = approval.ActivateStage(1, DateTime.UtcNow, DateTime.UtcNow.AddHours(24));
+        approval.AssignTask(1, member.Id, null, DateTime.UtcNow);
+        approval.RecordAction(1, member.Id, null, ApprovalActionType.Comment, "Looks fine", DateTime.UtcNow);
+        db.ApprovalInstances.Add(approval);
+
+        // An issued PO for the request line.
+        var order = new PurchaseOrder(catalog.SupplierId, branchId, "SAR", 1m);
+        var orderLine = order.AddLine(catalog.ProductId, line.Id, "Paper cups", catalog.UnitId, 100m, 1m, 0.45m, taxPercent: 15m);
+        order.Issue("PO-0001", DateTime.UtcNow);
+        db.PurchaseOrders.Add(order);
+
+        await db.SaveChangesAsync();
+        return new ProcurementSeed(member.Id, request.Id, line.Id, approval.Id, stage.Id, order.Id, orderLine.Id);
     }
 
     private async Task<ProcessSeed> SeedProcessAsync(Guid tenantId, string prefix)
@@ -196,6 +245,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::supplier TO app_tenant;",
             "DENY UPDATE, DELETE ON supplier.SupplierPriceHistory TO app_tenant;", // append-only
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::process TO app_tenant;",
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::procurement TO app_tenant;",
+            "DENY UPDATE, DELETE ON procurement.ApprovalActions TO app_tenant;", // append-only
             "CREATE USER app_platform FOR LOGIN app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;",
@@ -203,6 +254,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "GRANT SELECT ON SCHEMA::catalog TO app_platform;",
             "GRANT SELECT ON SCHEMA::supplier TO app_platform;",
             "GRANT SELECT ON SCHEMA::process TO app_platform;",
+            "GRANT SELECT ON SCHEMA::procurement TO app_platform;",
         ]);
     }
 

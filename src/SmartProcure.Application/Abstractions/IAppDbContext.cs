@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Processes;
+using SmartProcure.Domain.Procurement;
 using SmartProcure.Domain.Suppliers;
 
 namespace SmartProcure.Application.Abstractions;
@@ -49,6 +50,16 @@ public interface IAppDbContext
     DbSet<StageCondition> StageConditions { get; }
     DbSet<DocumentTemplate> DocumentTemplates { get; }
     DbSet<DocumentSequence> DocumentSequences { get; }
+
+    DbSet<Request> Requests { get; }
+    DbSet<RequestLine> RequestLines { get; }
+    DbSet<ApprovalInstance> ApprovalInstances { get; }
+    DbSet<ApprovalStageInstance> ApprovalStageInstances { get; }
+    DbSet<ApprovalTask> ApprovalTasks { get; }
+    DbSet<ApprovalAction> ApprovalActions { get; }
+    DbSet<PurchaseOrder> PurchaseOrders { get; }
+    DbSet<PurchaseOrderLine> PurchaseOrderLines { get; }
+    DbSet<PurchaseOrderRevision> PurchaseOrderRevisions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

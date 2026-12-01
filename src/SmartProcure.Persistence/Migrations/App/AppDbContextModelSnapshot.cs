@@ -1960,6 +1960,763 @@ namespace SmartProcure.Persistence.Migrations.App
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ActedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte>("Action")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid?>("OnBehalfOfUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StageInstanceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("OnBehalfOfUserId");
+
+                    b.HasIndex("StageInstanceId");
+
+                    b.HasIndex("TenantId", "StageInstanceId")
+                        .HasDatabaseName("IX_ApprovalActions_TenantId_StageInstanceId");
+
+                    b.ToTable("ApprovalActions", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_ApprovalActions_Action", "[Action] IN (1, 2, 3, 4, 5, 6)");
+
+                            t.HasCheckConstraint("CK_ApprovalActions_Comment", "[Action] NOT IN (2, 3) OR [Comment] IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalInstance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("CurrentStageNo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Cycle")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("SubjectType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkflowVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("WorkflowVersionId");
+
+                    b.HasIndex("TenantId", "SubjectType", "SubjectId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ApprovalInstances_TenantId_Subject_Running")
+                        .HasFilter("[Status] = 1");
+
+                    b.HasIndex("TenantId", "SubjectType", "SubjectId", "Cycle")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ApprovalInstances_TenantId_Subject_Cycle");
+
+                    b.ToTable("ApprovalInstances", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_ApprovalInstances_Completed", "([Status] = 1 AND [CompletedAt] IS NULL) OR ([Status] <> 1 AND [CompletedAt] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_ApprovalInstances_Cycle", "[Cycle] >= 1");
+
+                            t.HasCheckConstraint("CK_ApprovalInstances_Status", "[Status] IN (1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_ApprovalInstances_SubjectType", "[SubjectType] IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalStageInstance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ActivatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("ApprovalInstanceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DueAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("StageNo")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("ApprovalInstanceId");
+
+                    b.HasIndex("TenantId", "ApprovalInstanceId", "StageNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ApprovalStageInstances_TenantId_ApprovalInstanceId_StageNo");
+
+                    b.HasIndex("TenantId", "Status", "DueAt")
+                        .HasDatabaseName("IX_ApprovalStageInstances_TenantId_Status_DueAt");
+
+                    b.ToTable("ApprovalStageInstances", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_ApprovalStageInstances_StageNo", "[StageNo] >= 1");
+
+                            t.HasCheckConstraint("CK_ApprovalStageInstances_Status", "[Status] IN (1, 2, 3, 4, 5)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("AssigneeUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("OnBehalfOfUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StageInstanceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("AssigneeUserId");
+
+                    b.HasIndex("OnBehalfOfUserId");
+
+                    b.HasIndex("StageInstanceId");
+
+                    b.HasIndex("TenantId", "AssigneeUserId", "Status")
+                        .HasDatabaseName("IX_ApprovalTasks_TenantId_AssigneeUserId_Status");
+
+                    b.ToTable("ApprovalTasks", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_ApprovalTasks_Status", "[Status] IN (1, 2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.PurchaseOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength();
+
+                    b.Property<string>("CustomFieldsJson")
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CustomFields");
+
+                    b.Property<Guid?>("DeliverToWarehouseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("DiscountTotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(19, 8)
+                        .HasColumnType("decimal(19,8)");
+
+                    b.Property<DateOnly?>("ExpectedDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("IssuedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<Guid?>("PaymentTermId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RevisionNo")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TaxTotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("TotalBase")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DeliverToWarehouseId");
+
+                    b.HasIndex("PaymentTermId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PurchaseOrders_TenantId_Number")
+                        .HasFilter("[Number] IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Status", "ExpectedDate")
+                        .HasDatabaseName("IX_PurchaseOrders_TenantId_Status_ExpectedDate");
+
+                    b.HasIndex("TenantId", "SupplierId", "Status")
+                        .HasDatabaseName("IX_PurchaseOrders_TenantId_SupplierId_Status");
+
+                    b.ToTable("PurchaseOrders", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseOrders_CustomFields_IsJson", "[CustomFields] IS NULL OR ISJSON([CustomFields]) = 1");
+
+                            t.HasCheckConstraint("CK_PurchaseOrders_ExchangeRate", "[ExchangeRate] > 0");
+
+                            t.HasCheckConstraint("CK_PurchaseOrders_Number", "[Status] IN (1, 2, 8) OR [Number] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_PurchaseOrders_RevisionNo", "[RevisionNo] >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseOrders_Status", "[Status] IN (1, 2, 3, 4, 5, 6, 7, 8)");
+
+                            t.HasCheckConstraint("CK_PurchaseOrders_Totals", "[Total] = [Subtotal] - [DiscountTotal] + [TaxTotal]");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.PurchaseOrderLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("CancelledBaseQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("DiscountPercent")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<decimal>("FactorToBase")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("OrderedBaseQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("OrderedQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PurchaseOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PurchaseUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("ReceivedBaseQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid?>("RequestLineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TaxPercent")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("PurchaseOrderId");
+
+                    b.HasIndex("PurchaseUnitId");
+
+                    b.HasIndex("RequestLineId");
+
+                    b.HasIndex("TenantId", "RequestLineId")
+                        .HasDatabaseName("IX_PurchaseOrderLines_TenantId_RequestLineId");
+
+                    b.HasIndex("TenantId", "PurchaseOrderId", "LineNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PurchaseOrderLines_TenantId_PurchaseOrderId_LineNo");
+
+                    b.ToTable("PurchaseOrderLines", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseOrderLines_LineNo", "[LineNo] >= 1");
+
+                            t.HasCheckConstraint("CK_PurchaseOrderLines_OrderedQty", "[OrderedQty] > 0 AND [FactorToBase] > 0");
+
+                            t.HasCheckConstraint("CK_PurchaseOrderLines_Percents", "[DiscountPercent] BETWEEN 0 AND 100 AND [TaxPercent] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_PurchaseOrderLines_Progress", "[ReceivedBaseQty] >= 0 AND [CancelledBaseQty] >= 0 AND [ReceivedBaseQty] + [CancelledBaseQty] <= [OrderedBaseQty]");
+
+                            t.HasCheckConstraint("CK_PurchaseOrderLines_UnitPrice", "[UnitPrice] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.PurchaseOrderRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PurchaseOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("RevisedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("RevisionNo")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SnapshotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("PurchaseOrderId");
+
+                    b.HasIndex("TenantId", "PurchaseOrderId", "RevisionNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PurchaseOrderRevisions_TenantId_PurchaseOrderId_RevisionNo");
+
+                    b.ToTable("PurchaseOrderRevisions", "procurement");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.Request", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CostCenterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength();
+
+                    b.Property<string>("CustomFieldsJson")
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CustomFields");
+
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("EstimatedTotal")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("EstimatedTotalBase")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("ExchangeRate")
+                        .HasPrecision(19, 8)
+                        .HasColumnType("decimal(19,8)");
+
+                    b.Property<string>("Justification")
+                        .HasMaxLength(2000)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(40)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<byte>("Priority")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("RequestTypeVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("RequiredBy")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CostCenterId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("RequestTypeVersionId");
+
+                    b.HasIndex("RequesterId");
+
+                    b.HasIndex("TenantId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Requests_TenantId_Number")
+                        .HasFilter("[Number] IS NOT NULL");
+
+                    b.HasIndex("TenantId", "RequesterId", "Status")
+                        .HasDatabaseName("IX_Requests_TenantId_RequesterId_Status");
+
+                    b.HasIndex("TenantId", "Status", "BranchId")
+                        .HasDatabaseName("IX_Requests_TenantId_Status_BranchId");
+
+                    b.ToTable("Requests", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_Requests_CustomFields_IsJson", "[CustomFields] IS NULL OR ISJSON([CustomFields]) = 1");
+
+                            t.HasCheckConstraint("CK_Requests_ExchangeRate", "[ExchangeRate] > 0");
+
+                            t.HasCheckConstraint("CK_Requests_Number", "[Status] IN (1, 10) OR [Number] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Requests_Priority", "[Priority] IN (1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("CK_Requests_Status", "[Status] IN (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.RequestLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("BaseQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CustomFieldsJson")
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CustomFields");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("EnteredQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("EnteredUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("EstimatedUnitPrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("decimal(19,4)");
+
+                    b.Property<decimal>("FulfilledBaseQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PreferredSupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("EnteredUnitId");
+
+                    b.HasIndex("PreferredSupplierId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("RequestId");
+
+                    b.HasIndex("TenantId", "ProductId")
+                        .HasDatabaseName("IX_RequestLines_TenantId_ProductId");
+
+                    b.HasIndex("TenantId", "RequestId", "LineNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RequestLines_TenantId_RequestId_LineNo");
+
+                    b.ToTable("RequestLines", "procurement", t =>
+                        {
+                            t.HasCheckConstraint("CK_RequestLines_CustomFields_IsJson", "[CustomFields] IS NULL OR ISJSON([CustomFields]) = 1");
+
+                            t.HasCheckConstraint("CK_RequestLines_EnteredQty", "[EnteredQty] > 0");
+
+                            t.HasCheckConstraint("CK_RequestLines_EstimatedUnitPrice", "[EstimatedUnitPrice] IS NULL OR [EstimatedUnitPrice] >= 0");
+
+                            t.HasCheckConstraint("CK_RequestLines_FulfilledBaseQty", "[FulfilledBaseQty] BETWEEN 0 AND [BaseQty]");
+
+                            t.HasCheckConstraint("CK_RequestLines_LineNo", "[LineNo] >= 1");
+                        });
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Suppliers.PaymentTerm", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2640,6 +3397,179 @@ namespace SmartProcure.Persistence.Migrations.App
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalAction", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Organizations.OrganizationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Organizations.OrganizationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OnBehalfOfUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Procurement.ApprovalStageInstance", null)
+                        .WithMany("Actions")
+                        .HasForeignKey("StageInstanceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalInstance", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Processes.WorkflowVersion", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalStageInstance", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Procurement.ApprovalInstance", null)
+                        .WithMany("Stages")
+                        .HasForeignKey("ApprovalInstanceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalTask", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Organizations.OrganizationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssigneeUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Organizations.OrganizationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OnBehalfOfUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Procurement.ApprovalStageInstance", null)
+                        .WithMany("Tasks")
+                        .HasForeignKey("StageInstanceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.PurchaseOrder", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Organizations.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Organizations.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("DeliverToWarehouseId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Suppliers.PaymentTerm", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentTermId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Suppliers.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.PurchaseOrderLine", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Procurement.PurchaseOrder", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Catalog.UnitOfMeasure", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseUnitId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Procurement.RequestLine", null)
+                        .WithMany()
+                        .HasForeignKey("RequestLineId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.PurchaseOrderRevision", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Procurement.PurchaseOrder", null)
+                        .WithMany("Revisions")
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.Request", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Organizations.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Organizations.CostCenter", null)
+                        .WithMany()
+                        .HasForeignKey("CostCenterId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Organizations.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Processes.RequestTypeVersion", null)
+                        .WithMany()
+                        .HasForeignKey("RequestTypeVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Organizations.OrganizationUser", null)
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.RequestLine", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Catalog.UnitOfMeasure", null)
+                        .WithMany()
+                        .HasForeignKey("EnteredUnitId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Suppliers.Supplier", null)
+                        .WithMany()
+                        .HasForeignKey("PreferredSupplierId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Procurement.Request", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Suppliers.Supplier", b =>
                 {
                     b.HasOne("SmartProcure.Domain.Suppliers.PaymentTerm", null)
@@ -2716,6 +3646,30 @@ namespace SmartProcure.Persistence.Migrations.App
             modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowVersion", b =>
                 {
                     b.Navigation("Stages");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalInstance", b =>
+                {
+                    b.Navigation("Stages");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.ApprovalStageInstance", b =>
+                {
+                    b.Navigation("Actions");
+
+                    b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.PurchaseOrder", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Procurement.Request", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("SmartProcure.Domain.Suppliers.Supplier", b =>
