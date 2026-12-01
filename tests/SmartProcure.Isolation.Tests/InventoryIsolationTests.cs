@@ -178,7 +178,7 @@ public sealed class InventoryIsolationTests(SqlServerFixture db)
     [Fact]
     public async Task Goods_receipt_receives_the_order_and_fulfils_the_approved_request()
     {
-        Guid requestId, orderId, receiptId, productId = db.Alpha.ProductId;
+        Guid requestId, orderId, receiptId, productId = await NewProductAsync(); // the seeded product's balance stays at 50
         await using (var alpha = db.NewAppContext(db.AlphaId))
         {
             var seeded = await alpha.Requests.AsNoTracking().SingleAsync(r => r.Id == db.AlphaProcurement.RequestId);
