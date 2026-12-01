@@ -91,7 +91,7 @@ public sealed class ProcurementIsolationTests(SqlServerFixture db)
     {
         var sql = """
             INSERT INTO procurement.PurchaseOrderLines
-                (Id, TenantId, PurchaseOrderId, LineNo, RequestLineId, Description, PurchaseUnitId, OrderedQty, FactorToBase,
+                (Id, TenantId, PurchaseOrderId, [LineNo], RequestLineId, Description, PurchaseUnitId, OrderedQty, FactorToBase,
                  OrderedBaseQty, UnitPrice, DiscountPercent, TaxPercent, LineTotal, ReceivedBaseQty, CancelledBaseQty, CreatedAt)
             VALUES (NEWID(), @tenant, @myOrder, 99, @theirLine, N'x', @myUnit, 1, 1, 1, 1, 0, 0, 1, 0, 0, SYSUTCDATETIME());
             """;
