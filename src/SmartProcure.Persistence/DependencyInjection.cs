@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
 using SmartProcure.Persistence.Interceptors;
+using SmartProcure.Persistence.Inventory;
 using SmartProcure.Persistence.Tenancy;
 
 namespace SmartProcure.Persistence;
@@ -35,6 +36,7 @@ public static class DependencyInjection
                 sp.GetRequiredService<TenantSessionContextInterceptor>());
         });
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<IInventoryPostingService, InventoryPostingService>();
 
         services.AddDbContext<PlatformDbContext>(options =>
             options.UseSqlServer(
