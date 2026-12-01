@@ -17,10 +17,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::org TO app_tenant;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::catalog TO app_tenant;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::supplier TO app_tenant;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::process TO app_tenant;
--- Add procurement, inventory, common as their migrations land.
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::procurement TO app_tenant;
+-- Add inventory, common as their migrations land.
 
 -- Append-only tables: the tenant principal may insert and read, never change or remove.
 DENY UPDATE, DELETE ON supplier.SupplierPriceHistory TO app_tenant;
+DENY UPDATE, DELETE ON procurement.ApprovalActions TO app_tenant;
 GO
 
 -- Platform API and jobs: platform + identity read/write; tenant schemas read-only (RLS bypass by user name).
@@ -30,5 +32,6 @@ GRANT SELECT ON SCHEMA::org TO app_platform;
 GRANT SELECT ON SCHEMA::catalog TO app_platform;
 GRANT SELECT ON SCHEMA::supplier TO app_platform;
 GRANT SELECT ON SCHEMA::process TO app_platform;
+GRANT SELECT ON SCHEMA::procurement TO app_platform;
 GRANT VIEW DEFINITION TO app_platform; -- lets the startup check read sys.security_predicates
 GO

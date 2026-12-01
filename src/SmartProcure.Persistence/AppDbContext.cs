@@ -5,6 +5,7 @@ using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Processes;
+using SmartProcure.Domain.Procurement;
 using SmartProcure.Domain.Suppliers;
 using SmartProcure.Persistence.Configurations.App;
 using SmartProcure.Persistence.Conventions;
@@ -61,6 +62,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<StageCondition> StageConditions => Set<StageCondition>();
     public DbSet<DocumentTemplate> DocumentTemplates => Set<DocumentTemplate>();
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
+
+    public DbSet<Request> Requests => Set<Request>();
+    public DbSet<RequestLine> RequestLines => Set<RequestLine>();
+    public DbSet<ApprovalInstance> ApprovalInstances => Set<ApprovalInstance>();
+    public DbSet<ApprovalStageInstance> ApprovalStageInstances => Set<ApprovalStageInstance>();
+    public DbSet<ApprovalTask> ApprovalTasks => Set<ApprovalTask>();
+    public DbSet<ApprovalAction> ApprovalActions => Set<ApprovalAction>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+    public DbSet<PurchaseOrderRevision> PurchaseOrderRevisions => Set<PurchaseOrderRevision>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
