@@ -22,6 +22,9 @@ public sealed record TenantTable(string Schema, string Table)
 public static class TenantSecurityScriptGenerator
 {
     public const string ResourceName = "SmartProcure.Persistence.Security.tenant-security.sql";
+
+    /// <summary>Hand-written, idempotent database rules (immutability triggers) applied after the generated script.</summary>
+    public const string RulesResourceName = "SmartProcure.Persistence.Security.tenant-rules.sql";
     public const string BatchSeparator = "\nGO\n";
 
     public static IReadOnlyList<TenantTable> TenantTables(IModel model) =>
@@ -60,16 +63,28 @@ public static class TenantSecurityScriptGenerator
             """.Replace("\r\n", "\n", StringComparison.Ordinal));
         sb.Append(BatchSeparator);
 
-        sb.Append("CREATE SECURITY POLICY [security].[TenantIsolation]\n");
-        var predicates = new List<string>();
-        foreach (var t in tables)
-        {
-            predicates.Add($"    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON {t.Quoted}");
-            predicates.Add($"    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON {t.Quoted} AFTER INSERT");
-            predicates.Add($"    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON {t.Quoted} AFTER UPDATE");
-        }
-        sb.Append(string.Join(",\n", predicates));
-        sb.Append("\nWITH (STATE = ON, SCHEMABINDING = ON);");
+        // The policy covers only tables that exist when the script runs. Every migration that adds
+        // tenant tables re-applies this script, so a fresh database built migration by migration
+        // never references a table that is not there yet.
+        sb.Append("-- One FILTER and two BLOCK predicates for each tenant table that exists.\n");
+        sb.Append("DECLARE @tables TABLE ([Name] nvarchar(300) NOT NULL);\n");
+        sb.Append("INSERT INTO @tables ([Name]) VALUES\n");
+        sb.Append(string.Join(",\n", tables.Select(t => $"    (N'{t.Quoted}')")));
+        sb.Append(";\n");
+        sb.Append("""
+            DECLARE @predicates nvarchar(max) = (
+                SELECT STRING_AGG(CAST(
+                    N'    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON ' + [Name] + N',' + NCHAR(10) +
+                    N'    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON ' + [Name] + N' AFTER INSERT,' + NCHAR(10) +
+                    N'    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON ' + [Name] + N' AFTER UPDATE'
+                    AS nvarchar(max)), N',' + NCHAR(10))
+                FROM @tables
+                WHERE OBJECT_ID([Name], N'U') IS NOT NULL);
+            DECLARE @sql nvarchar(max) =
+                N'CREATE SECURITY POLICY [security].[TenantIsolation]' + NCHAR(10) + @predicates + NCHAR(10) +
+                N'WITH (STATE = ON, SCHEMABINDING = ON);';
+            IF @predicates IS NOT NULL EXEC sys.sp_executesql @sql;
+            """.Replace("\r\n", "\n", StringComparison.Ordinal));
         sb.Append(BatchSeparator);
 
         // Composite tenant foreign keys: the database rejects a reference into another tenant.
@@ -79,9 +94,10 @@ public static class TenantSecurityScriptGenerator
                      .ThenBy(f => f.Name, StringComparer.Ordinal))
         {
             sb.Append(
-                $"IF OBJECT_ID(N'[{fk.Child.Schema}].[{fk.Name}]', N'F') IS NULL " +
-                $"ALTER TABLE {fk.Child.Quoted} ADD CONSTRAINT [{fk.Name}] " +
-                $"FOREIGN KEY ([TenantId], [{fk.Column}]) REFERENCES {fk.Principal.Quoted} ([TenantId], [Id]);");
+                $"IF OBJECT_ID(N'{fk.Child.Quoted}', N'U') IS NOT NULL AND OBJECT_ID(N'{fk.Principal.Quoted}', N'U') IS NOT NULL " +
+                $"AND OBJECT_ID(N'[{fk.Child.Schema}].[{fk.Name}]', N'F') IS NULL " +
+                $"EXEC(N'ALTER TABLE {fk.Child.Quoted} ADD CONSTRAINT [{fk.Name}] " +
+                $"FOREIGN KEY ([TenantId], [{fk.Column}]) REFERENCES {fk.Principal.Quoted} ([TenantId], [Id]);');");
             sb.Append(BatchSeparator);
         }
 
@@ -90,8 +106,8 @@ public static class TenantSecurityScriptGenerator
         {
             var name = $"FK_{t.Table}_TenantId_Tenants";
             sb.Append(
-                $"IF OBJECT_ID(N'[{t.Schema}].[{name}]', N'F') IS NULL " +
-                $"ALTER TABLE {t.Quoted} ADD CONSTRAINT [{name}] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);");
+                $"IF OBJECT_ID(N'{t.Quoted}', N'U') IS NOT NULL AND OBJECT_ID(N'[{t.Schema}].[{name}]', N'F') IS NULL " +
+                $"EXEC(N'ALTER TABLE {t.Quoted} ADD CONSTRAINT [{name}] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');");
             sb.Append(BatchSeparator);
         }
 
@@ -101,8 +117,8 @@ public static class TenantSecurityScriptGenerator
             var schema = members.GetSchema() ?? "dbo";
             const string name = "FK_OrganizationUsers_UserAccountId_UserAccounts";
             sb.Append(
-                $"IF OBJECT_ID(N'[{schema}].[{name}]', N'F') IS NULL " +
-                $"ALTER TABLE [{schema}].[{membersTable}] ADD CONSTRAINT [{name}] FOREIGN KEY ([UserAccountId]) REFERENCES [identity].[UserAccounts] ([Id]);");
+                $"IF OBJECT_ID(N'[{schema}].[{membersTable}]', N'U') IS NOT NULL AND OBJECT_ID(N'[{schema}].[{name}]', N'F') IS NULL " +
+                $"EXEC(N'ALTER TABLE [{schema}].[{membersTable}] ADD CONSTRAINT [{name}] FOREIGN KEY ([UserAccountId]) REFERENCES [identity].[UserAccounts] ([Id]);');");
             sb.Append(BatchSeparator);
         }
 
@@ -128,10 +144,18 @@ public static class TenantSecurityScriptGenerator
         }
     }
 
-    public static string LoadEmbeddedScript()
+    public static string LoadEmbeddedScript() => LoadEmbedded(ResourceName);
+
+    public static string LoadRulesScript() => LoadEmbedded(RulesResourceName);
+
+    /// <summary>Every batch ApplyTenantSecurity runs, in order: generated security script, then rules.</summary>
+    public static IEnumerable<string> AllSecurityBatches() =>
+        SplitBatches(LoadEmbeddedScript()).Concat(SplitBatches(LoadRulesScript()));
+
+    private static string LoadEmbedded(string resourceName)
     {
-        using var stream = typeof(TenantSecurityScriptGenerator).Assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"Embedded resource {ResourceName} not found.");
+        using var stream = typeof(TenantSecurityScriptGenerator).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Embedded resource {resourceName} not found.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal);
     }
@@ -149,7 +173,7 @@ public static class TenantSecurityMigrationExtensions
     /// </summary>
     public static void ApplyTenantSecurity(this MigrationBuilder migrationBuilder)
     {
-        foreach (var batch in TenantSecurityScriptGenerator.SplitBatches(TenantSecurityScriptGenerator.LoadEmbeddedScript()))
+        foreach (var batch in TenantSecurityScriptGenerator.AllSecurityBatches())
         {
             migrationBuilder.Sql(batch);
         }

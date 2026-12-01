@@ -13,198 +13,211 @@ RETURN
     WHERE @TenantId = CAST(SESSION_CONTEXT(N'TenantId') AS uniqueidentifier)
        OR USER_NAME() = N'app_platform';
 GO
-CREATE SECURITY POLICY [security].[TenantIsolation]
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[Brands],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[Brands] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[Brands] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductAttributeDefinitions],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductAttributeDefinitions] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductAttributeDefinitions] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductAttributeValues],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductAttributeValues] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductAttributeValues] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductCategories],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductCategories] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductCategories] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductUnitConversions],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductUnitConversions] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[ProductUnitConversions] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[Products],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[Products] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[Products] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[UnitsOfMeasure],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[UnitsOfMeasure] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [catalog].[UnitsOfMeasure] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[ApprovalDelegations],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[ApprovalDelegations] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[ApprovalDelegations] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Branches],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Branches] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Branches] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[CostCenters],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[CostCenters] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[CostCenters] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Departments],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Departments] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Departments] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[OrganizationSettings],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[OrganizationSettings] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[OrganizationSettings] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[OrganizationUsers],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[OrganizationUsers] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[OrganizationUsers] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Organizations],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Organizations] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Organizations] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[RolePermissions],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[RolePermissions] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[RolePermissions] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Roles],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Roles] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Roles] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[TenantModules],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[TenantModules] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[TenantModules] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[UserRoleAssignments],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[UserRoleAssignments] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[UserRoleAssignments] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[WarehouseLocations],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[WarehouseLocations] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[WarehouseLocations] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Warehouses],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Warehouses] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [org].[Warehouses] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[PaymentTerms],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[PaymentTerms] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[PaymentTerms] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierContacts],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierContacts] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierContacts] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierDocuments],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierDocuments] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierDocuments] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierPriceHistory],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierPriceHistory] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierPriceHistory] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierProducts],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierProducts] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[SupplierProducts] AFTER UPDATE,
-    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[Suppliers],
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[Suppliers] AFTER INSERT,
-    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON [supplier].[Suppliers] AFTER UPDATE
-WITH (STATE = ON, SCHEMABINDING = ON);
+-- One FILTER and two BLOCK predicates for each tenant table that exists.
+DECLARE @tables TABLE ([Name] nvarchar(300) NOT NULL);
+INSERT INTO @tables ([Name]) VALUES
+    (N'[catalog].[Brands]'),
+    (N'[catalog].[ProductAttributeDefinitions]'),
+    (N'[catalog].[ProductAttributeValues]'),
+    (N'[catalog].[ProductCategories]'),
+    (N'[catalog].[ProductUnitConversions]'),
+    (N'[catalog].[Products]'),
+    (N'[catalog].[UnitsOfMeasure]'),
+    (N'[org].[ApprovalDelegations]'),
+    (N'[org].[Branches]'),
+    (N'[org].[CostCenters]'),
+    (N'[org].[Departments]'),
+    (N'[org].[OrganizationSettings]'),
+    (N'[org].[OrganizationUsers]'),
+    (N'[org].[Organizations]'),
+    (N'[org].[RolePermissions]'),
+    (N'[org].[Roles]'),
+    (N'[org].[TenantModules]'),
+    (N'[org].[UserRoleAssignments]'),
+    (N'[org].[WarehouseLocations]'),
+    (N'[org].[Warehouses]'),
+    (N'[process].[CustomFieldDefinitions]'),
+    (N'[process].[DocumentSequences]'),
+    (N'[process].[DocumentTemplates]'),
+    (N'[process].[RequestTypeVersions]'),
+    (N'[process].[RequestTypes]'),
+    (N'[process].[StageApproverRules]'),
+    (N'[process].[StageConditions]'),
+    (N'[process].[WorkflowDefinitions]'),
+    (N'[process].[WorkflowStages]'),
+    (N'[process].[WorkflowVersions]'),
+    (N'[supplier].[PaymentTerms]'),
+    (N'[supplier].[SupplierContacts]'),
+    (N'[supplier].[SupplierDocuments]'),
+    (N'[supplier].[SupplierPriceHistory]'),
+    (N'[supplier].[SupplierProducts]'),
+    (N'[supplier].[Suppliers]');
+DECLARE @predicates nvarchar(max) = (
+    SELECT STRING_AGG(CAST(
+        N'    ADD FILTER PREDICATE [security].[fn_TenantAccess]([TenantId]) ON ' + [Name] + N',' + NCHAR(10) +
+        N'    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON ' + [Name] + N' AFTER INSERT,' + NCHAR(10) +
+        N'    ADD BLOCK PREDICATE [security].[fn_TenantAccess]([TenantId]) ON ' + [Name] + N' AFTER UPDATE'
+        AS nvarchar(max)), N',' + NCHAR(10))
+    FROM @tables
+    WHERE OBJECT_ID([Name], N'U') IS NOT NULL);
+DECLARE @sql nvarchar(max) =
+    N'CREATE SECURITY POLICY [security].[TenantIsolation]' + NCHAR(10) + @predicates + NCHAR(10) +
+    N'WITH (STATE = ON, SCHEMABINDING = ON);';
+IF @predicates IS NOT NULL EXEC sys.sp_executesql @sql;
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductAttributeDefinitions_CategoryId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[ProductAttributeDefinitions] ADD CONSTRAINT [FK_ProductAttributeDefinitions_CategoryId_Tenant] FOREIGN KEY ([TenantId], [CategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[ProductAttributeDefinitions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[ProductCategories]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductAttributeDefinitions_CategoryId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductAttributeDefinitions] ADD CONSTRAINT [FK_ProductAttributeDefinitions_CategoryId_Tenant] FOREIGN KEY ([TenantId], [CategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductAttributeValues_AttributeDefinitionId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[ProductAttributeValues] ADD CONSTRAINT [FK_ProductAttributeValues_AttributeDefinitionId_Tenant] FOREIGN KEY ([TenantId], [AttributeDefinitionId]) REFERENCES [catalog].[ProductAttributeDefinitions] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[ProductAttributeValues]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[ProductAttributeDefinitions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductAttributeValues_AttributeDefinitionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductAttributeValues] ADD CONSTRAINT [FK_ProductAttributeValues_AttributeDefinitionId_Tenant] FOREIGN KEY ([TenantId], [AttributeDefinitionId]) REFERENCES [catalog].[ProductAttributeDefinitions] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductAttributeValues_ProductId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[ProductAttributeValues] ADD CONSTRAINT [FK_ProductAttributeValues_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[ProductAttributeValues]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductAttributeValues_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductAttributeValues] ADD CONSTRAINT [FK_ProductAttributeValues_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductCategories_ParentCategoryId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[ProductCategories] ADD CONSTRAINT [FK_ProductCategories_ParentCategoryId_Tenant] FOREIGN KEY ([TenantId], [ParentCategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[ProductCategories]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[ProductCategories]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductCategories_ParentCategoryId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductCategories] ADD CONSTRAINT [FK_ProductCategories_ParentCategoryId_Tenant] FOREIGN KEY ([TenantId], [ParentCategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductUnitConversions_ProductId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[ProductUnitConversions] ADD CONSTRAINT [FK_ProductUnitConversions_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[ProductUnitConversions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductUnitConversions_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductUnitConversions] ADD CONSTRAINT [FK_ProductUnitConversions_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductUnitConversions_UnitId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[ProductUnitConversions] ADD CONSTRAINT [FK_ProductUnitConversions_UnitId_Tenant] FOREIGN KEY ([TenantId], [UnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[ProductUnitConversions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductUnitConversions_UnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductUnitConversions] ADD CONSTRAINT [FK_ProductUnitConversions_UnitId_Tenant] FOREIGN KEY ([TenantId], [UnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_Products_BaseUnitId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_BaseUnitId_Tenant] FOREIGN KEY ([TenantId], [BaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_BaseUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_BaseUnitId_Tenant] FOREIGN KEY ([TenantId], [BaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_Products_BrandId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_BrandId_Tenant] FOREIGN KEY ([TenantId], [BrandId]) REFERENCES [catalog].[Brands] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Brands]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_BrandId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_BrandId_Tenant] FOREIGN KEY ([TenantId], [BrandId]) REFERENCES [catalog].[Brands] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_Products_CategoryId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_CategoryId_Tenant] FOREIGN KEY ([TenantId], [CategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[ProductCategories]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_CategoryId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_CategoryId_Tenant] FOREIGN KEY ([TenantId], [CategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_Products_DefaultPurchaseUnitId_Tenant]', N'F') IS NULL ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_DefaultPurchaseUnitId_Tenant] FOREIGN KEY ([TenantId], [DefaultPurchaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);
+IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_DefaultPurchaseUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_DefaultPurchaseUnitId_Tenant] FOREIGN KEY ([TenantId], [DefaultPurchaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_ApprovalDelegations_FromUserId_Tenant]', N'F') IS NULL ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_FromUserId_Tenant] FOREIGN KEY ([TenantId], [FromUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[ApprovalDelegations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_ApprovalDelegations_FromUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_FromUserId_Tenant] FOREIGN KEY ([TenantId], [FromUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_ApprovalDelegations_ToUserId_Tenant]', N'F') IS NULL ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_ToUserId_Tenant] FOREIGN KEY ([TenantId], [ToUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[ApprovalDelegations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_ApprovalDelegations_ToUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_ToUserId_Tenant] FOREIGN KEY ([TenantId], [ToUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Departments_BranchId_Tenant]', N'F') IS NULL ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_BranchId_Tenant] FOREIGN KEY ([TenantId], [BranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[Departments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Branches]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Departments_BranchId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_BranchId_Tenant] FOREIGN KEY ([TenantId], [BranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Departments_HeadUserId_Tenant]', N'F') IS NULL ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_HeadUserId_Tenant] FOREIGN KEY ([TenantId], [HeadUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[Departments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Departments_HeadUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_HeadUserId_Tenant] FOREIGN KEY ([TenantId], [HeadUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Departments_ParentDepartmentId_Tenant]', N'F') IS NULL ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_ParentDepartmentId_Tenant] FOREIGN KEY ([TenantId], [ParentDepartmentId]) REFERENCES [org].[Departments] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[Departments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Departments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Departments_ParentDepartmentId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_ParentDepartmentId_Tenant] FOREIGN KEY ([TenantId], [ParentDepartmentId]) REFERENCES [org].[Departments] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_OrganizationUsers_DefaultBranchId_Tenant]', N'F') IS NULL ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_DefaultBranchId_Tenant] FOREIGN KEY ([TenantId], [DefaultBranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Branches]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_OrganizationUsers_DefaultBranchId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_DefaultBranchId_Tenant] FOREIGN KEY ([TenantId], [DefaultBranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_OrganizationUsers_DepartmentId_Tenant]', N'F') IS NULL ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_DepartmentId_Tenant] FOREIGN KEY ([TenantId], [DepartmentId]) REFERENCES [org].[Departments] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Departments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_OrganizationUsers_DepartmentId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_DepartmentId_Tenant] FOREIGN KEY ([TenantId], [DepartmentId]) REFERENCES [org].[Departments] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_OrganizationUsers_ManagerId_Tenant]', N'F') IS NULL ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_ManagerId_Tenant] FOREIGN KEY ([TenantId], [ManagerId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_OrganizationUsers_ManagerId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_ManagerId_Tenant] FOREIGN KEY ([TenantId], [ManagerId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_RolePermissions_RoleId_Tenant]', N'F') IS NULL ALTER TABLE [org].[RolePermissions] ADD CONSTRAINT [FK_RolePermissions_RoleId_Tenant] FOREIGN KEY ([TenantId], [RoleId]) REFERENCES [org].[Roles] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[RolePermissions]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Roles]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_RolePermissions_RoleId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[RolePermissions] ADD CONSTRAINT [FK_RolePermissions_RoleId_Tenant] FOREIGN KEY ([TenantId], [RoleId]) REFERENCES [org].[Roles] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_UserRoleAssignments_OrganizationUserId_Tenant]', N'F') IS NULL ALTER TABLE [org].[UserRoleAssignments] ADD CONSTRAINT [FK_UserRoleAssignments_OrganizationUserId_Tenant] FOREIGN KEY ([TenantId], [OrganizationUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[UserRoleAssignments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_UserRoleAssignments_OrganizationUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[UserRoleAssignments] ADD CONSTRAINT [FK_UserRoleAssignments_OrganizationUserId_Tenant] FOREIGN KEY ([TenantId], [OrganizationUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_UserRoleAssignments_RoleId_Tenant]', N'F') IS NULL ALTER TABLE [org].[UserRoleAssignments] ADD CONSTRAINT [FK_UserRoleAssignments_RoleId_Tenant] FOREIGN KEY ([TenantId], [RoleId]) REFERENCES [org].[Roles] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[UserRoleAssignments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Roles]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_UserRoleAssignments_RoleId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[UserRoleAssignments] ADD CONSTRAINT [FK_UserRoleAssignments_RoleId_Tenant] FOREIGN KEY ([TenantId], [RoleId]) REFERENCES [org].[Roles] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_WarehouseLocations_WarehouseId_Tenant]', N'F') IS NULL ALTER TABLE [org].[WarehouseLocations] ADD CONSTRAINT [FK_WarehouseLocations_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[WarehouseLocations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_WarehouseLocations_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[WarehouseLocations] ADD CONSTRAINT [FK_WarehouseLocations_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Warehouses_BranchId_Tenant]', N'F') IS NULL ALTER TABLE [org].[Warehouses] ADD CONSTRAINT [FK_Warehouses_BranchId_Tenant] FOREIGN KEY ([TenantId], [BranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);
+IF OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Branches]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Warehouses_BranchId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Warehouses] ADD CONSTRAINT [FK_Warehouses_BranchId_Tenant] FOREIGN KEY ([TenantId], [BranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierContacts_SupplierId_Tenant]', N'F') IS NULL ALTER TABLE [supplier].[SupplierContacts] ADD CONSTRAINT [FK_SupplierContacts_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[process].[DocumentSequences]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Branches]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_DocumentSequences_BranchId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[DocumentSequences] ADD CONSTRAINT [FK_DocumentSequences_BranchId_Tenant] FOREIGN KEY ([TenantId], [BranchId]) REFERENCES [org].[Branches] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierDocuments_SupplierId_Tenant]', N'F') IS NULL ALTER TABLE [supplier].[SupplierDocuments] ADD CONSTRAINT [FK_SupplierDocuments_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[process].[RequestTypeVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[DocumentTemplates]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_RequestTypeVersions_DocumentTemplateId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[RequestTypeVersions] ADD CONSTRAINT [FK_RequestTypeVersions_DocumentTemplateId_Tenant] FOREIGN KEY ([TenantId], [DocumentTemplateId]) REFERENCES [process].[DocumentTemplates] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierPriceHistory_SupplierProductId_Tenant]', N'F') IS NULL ALTER TABLE [supplier].[SupplierPriceHistory] ADD CONSTRAINT [FK_SupplierPriceHistory_SupplierProductId_Tenant] FOREIGN KEY ([TenantId], [SupplierProductId]) REFERENCES [supplier].[SupplierProducts] ([TenantId], [Id]);
+IF OBJECT_ID(N'[process].[RequestTypeVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[RequestTypes]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_RequestTypeVersions_RequestTypeId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[RequestTypeVersions] ADD CONSTRAINT [FK_RequestTypeVersions_RequestTypeId_Tenant] FOREIGN KEY ([TenantId], [RequestTypeId]) REFERENCES [process].[RequestTypes] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierProducts_ProductId_Tenant]', N'F') IS NULL ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);
+IF OBJECT_ID(N'[process].[RequestTypeVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[WorkflowVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_RequestTypeVersions_WorkflowVersionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[RequestTypeVersions] ADD CONSTRAINT [FK_RequestTypeVersions_WorkflowVersionId_Tenant] FOREIGN KEY ([TenantId], [WorkflowVersionId]) REFERENCES [process].[WorkflowVersions] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierProducts_PurchaseUnitId_Tenant]', N'F') IS NULL ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_PurchaseUnitId_Tenant] FOREIGN KEY ([TenantId], [PurchaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);
+IF OBJECT_ID(N'[process].[RequestTypes]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[RequestTypeVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_RequestTypes_CurrentVersionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[RequestTypes] ADD CONSTRAINT [FK_RequestTypes_CurrentVersionId_Tenant] FOREIGN KEY ([TenantId], [CurrentVersionId]) REFERENCES [process].[RequestTypeVersions] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierProducts_SupplierId_Tenant]', N'F') IS NULL ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);
+IF OBJECT_ID(N'[process].[StageApproverRules]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Roles]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_StageApproverRules_RoleId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[StageApproverRules] ADD CONSTRAINT [FK_StageApproverRules_RoleId_Tenant] FOREIGN KEY ([TenantId], [RoleId]) REFERENCES [org].[Roles] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_Suppliers_PaymentTermId_Tenant]', N'F') IS NULL ALTER TABLE [supplier].[Suppliers] ADD CONSTRAINT [FK_Suppliers_PaymentTermId_Tenant] FOREIGN KEY ([TenantId], [PaymentTermId]) REFERENCES [supplier].[PaymentTerms] ([TenantId], [Id]);
+IF OBJECT_ID(N'[process].[StageApproverRules]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[WorkflowStages]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_StageApproverRules_StageId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[StageApproverRules] ADD CONSTRAINT [FK_StageApproverRules_StageId_Tenant] FOREIGN KEY ([TenantId], [StageId]) REFERENCES [process].[WorkflowStages] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_Brands_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [catalog].[Brands] ADD CONSTRAINT [FK_Brands_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[process].[StageApproverRules]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_StageApproverRules_UserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[StageApproverRules] ADD CONSTRAINT [FK_StageApproverRules_UserId_Tenant] FOREIGN KEY ([TenantId], [UserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductAttributeDefinitions_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [catalog].[ProductAttributeDefinitions] ADD CONSTRAINT [FK_ProductAttributeDefinitions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[process].[StageConditions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[WorkflowStages]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_StageConditions_StageId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[StageConditions] ADD CONSTRAINT [FK_StageConditions_StageId_Tenant] FOREIGN KEY ([TenantId], [StageId]) REFERENCES [process].[WorkflowStages] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductAttributeValues_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [catalog].[ProductAttributeValues] ADD CONSTRAINT [FK_ProductAttributeValues_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[process].[WorkflowStages]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[WorkflowVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowStages_WorkflowVersionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowStages] ADD CONSTRAINT [FK_WorkflowStages_WorkflowVersionId_Tenant] FOREIGN KEY ([TenantId], [WorkflowVersionId]) REFERENCES [process].[WorkflowVersions] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductCategories_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [catalog].[ProductCategories] ADD CONSTRAINT [FK_ProductCategories_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[process].[WorkflowVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[WorkflowDefinitions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowVersions_WorkflowDefinitionId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowVersions] ADD CONSTRAINT [FK_WorkflowVersions_WorkflowDefinitionId_Tenant] FOREIGN KEY ([TenantId], [WorkflowDefinitionId]) REFERENCES [process].[WorkflowDefinitions] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_ProductUnitConversions_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [catalog].[ProductUnitConversions] ADD CONSTRAINT [FK_ProductUnitConversions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[supplier].[SupplierContacts]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierContacts_SupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierContacts] ADD CONSTRAINT [FK_SupplierContacts_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_Products_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[supplier].[SupplierDocuments]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierDocuments_SupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierDocuments] ADD CONSTRAINT [FK_SupplierDocuments_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[catalog].[FK_UnitsOfMeasure_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [catalog].[UnitsOfMeasure] ADD CONSTRAINT [FK_UnitsOfMeasure_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[supplier].[SupplierPriceHistory]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[SupplierProducts]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierPriceHistory_SupplierProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierPriceHistory] ADD CONSTRAINT [FK_SupplierPriceHistory_SupplierProductId_Tenant] FOREIGN KEY ([TenantId], [SupplierProductId]) REFERENCES [supplier].[SupplierProducts] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_ApprovalDelegations_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[supplier].[SupplierProducts]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierProducts_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Branches_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[Branches] ADD CONSTRAINT [FK_Branches_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[supplier].[SupplierProducts]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierProducts_PurchaseUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_PurchaseUnitId_Tenant] FOREIGN KEY ([TenantId], [PurchaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_CostCenters_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[CostCenters] ADD CONSTRAINT [FK_CostCenters_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[supplier].[SupplierProducts]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierProducts_SupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_SupplierId_Tenant] FOREIGN KEY ([TenantId], [SupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Departments_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[PaymentTerms]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_Suppliers_PaymentTermId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[Suppliers] ADD CONSTRAINT [FK_Suppliers_PaymentTermId_Tenant] FOREIGN KEY ([TenantId], [PaymentTermId]) REFERENCES [supplier].[PaymentTerms] ([TenantId], [Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_OrganizationSettings_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[OrganizationSettings] ADD CONSTRAINT [FK_OrganizationSettings_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[catalog].[Brands]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Brands_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Brands] ADD CONSTRAINT [FK_Brands_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_OrganizationUsers_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[catalog].[ProductAttributeDefinitions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductAttributeDefinitions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductAttributeDefinitions] ADD CONSTRAINT [FK_ProductAttributeDefinitions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Organizations_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[Organizations] ADD CONSTRAINT [FK_Organizations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[catalog].[ProductAttributeValues]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductAttributeValues_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductAttributeValues] ADD CONSTRAINT [FK_ProductAttributeValues_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_RolePermissions_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[RolePermissions] ADD CONSTRAINT [FK_RolePermissions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[catalog].[ProductCategories]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductCategories_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductCategories] ADD CONSTRAINT [FK_ProductCategories_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Roles_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[Roles] ADD CONSTRAINT [FK_Roles_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[catalog].[ProductUnitConversions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_ProductUnitConversions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[ProductUnitConversions] ADD CONSTRAINT [FK_ProductUnitConversions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_TenantModules_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[TenantModules] ADD CONSTRAINT [FK_TenantModules_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_UserRoleAssignments_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[UserRoleAssignments] ADD CONSTRAINT [FK_UserRoleAssignments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_UnitsOfMeasure_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[UnitsOfMeasure] ADD CONSTRAINT [FK_UnitsOfMeasure_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_WarehouseLocations_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[WarehouseLocations] ADD CONSTRAINT [FK_WarehouseLocations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[ApprovalDelegations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_ApprovalDelegations_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_Warehouses_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [org].[Warehouses] ADD CONSTRAINT [FK_Warehouses_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[Branches]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Branches_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Branches] ADD CONSTRAINT [FK_Branches_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_PaymentTerms_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [supplier].[PaymentTerms] ADD CONSTRAINT [FK_PaymentTerms_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[CostCenters]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_CostCenters_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[CostCenters] ADD CONSTRAINT [FK_CostCenters_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierContacts_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [supplier].[SupplierContacts] ADD CONSTRAINT [FK_SupplierContacts_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[Departments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Departments_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Departments] ADD CONSTRAINT [FK_Departments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierDocuments_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [supplier].[SupplierDocuments] ADD CONSTRAINT [FK_SupplierDocuments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[OrganizationSettings]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_OrganizationSettings_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[OrganizationSettings] ADD CONSTRAINT [FK_OrganizationSettings_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierPriceHistory_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [supplier].[SupplierPriceHistory] ADD CONSTRAINT [FK_SupplierPriceHistory_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_OrganizationUsers_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_SupplierProducts_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[Organizations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Organizations_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Organizations] ADD CONSTRAINT [FK_Organizations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[supplier].[FK_Suppliers_TenantId_Tenants]', N'F') IS NULL ALTER TABLE [supplier].[Suppliers] ADD CONSTRAINT [FK_Suppliers_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);
+IF OBJECT_ID(N'[org].[RolePermissions]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_RolePermissions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[RolePermissions] ADD CONSTRAINT [FK_RolePermissions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
-IF OBJECT_ID(N'[org].[FK_OrganizationUsers_UserAccountId_UserAccounts]', N'F') IS NULL ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_UserAccountId_UserAccounts] FOREIGN KEY ([UserAccountId]) REFERENCES [identity].[UserAccounts] ([Id]);
+IF OBJECT_ID(N'[org].[Roles]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Roles_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Roles] ADD CONSTRAINT [FK_Roles_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[org].[TenantModules]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_TenantModules_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[TenantModules] ADD CONSTRAINT [FK_TenantModules_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[org].[UserRoleAssignments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_UserRoleAssignments_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[UserRoleAssignments] ADD CONSTRAINT [FK_UserRoleAssignments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[org].[WarehouseLocations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_WarehouseLocations_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[WarehouseLocations] ADD CONSTRAINT [FK_WarehouseLocations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_Warehouses_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[Warehouses] ADD CONSTRAINT [FK_Warehouses_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[CustomFieldDefinitions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_CustomFieldDefinitions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[CustomFieldDefinitions] ADD CONSTRAINT [FK_CustomFieldDefinitions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[DocumentSequences]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_DocumentSequences_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[DocumentSequences] ADD CONSTRAINT [FK_DocumentSequences_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[DocumentTemplates]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_DocumentTemplates_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[DocumentTemplates] ADD CONSTRAINT [FK_DocumentTemplates_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[RequestTypeVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_RequestTypeVersions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[RequestTypeVersions] ADD CONSTRAINT [FK_RequestTypeVersions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[RequestTypes]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_RequestTypes_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[RequestTypes] ADD CONSTRAINT [FK_RequestTypes_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[StageApproverRules]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_StageApproverRules_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[StageApproverRules] ADD CONSTRAINT [FK_StageApproverRules_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[StageConditions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_StageConditions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[StageConditions] ADD CONSTRAINT [FK_StageConditions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[WorkflowDefinitions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowDefinitions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowDefinitions] ADD CONSTRAINT [FK_WorkflowDefinitions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[WorkflowStages]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowStages_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowStages] ADD CONSTRAINT [FK_WorkflowStages_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[process].[WorkflowVersions]', N'U') IS NOT NULL AND OBJECT_ID(N'[process].[FK_WorkflowVersions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [process].[WorkflowVersions] ADD CONSTRAINT [FK_WorkflowVersions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[supplier].[PaymentTerms]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_PaymentTerms_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[PaymentTerms] ADD CONSTRAINT [FK_PaymentTerms_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[supplier].[SupplierContacts]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierContacts_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierContacts] ADD CONSTRAINT [FK_SupplierContacts_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[supplier].[SupplierDocuments]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierDocuments_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierDocuments] ADD CONSTRAINT [FK_SupplierDocuments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[supplier].[SupplierPriceHistory]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierPriceHistory_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierPriceHistory] ADD CONSTRAINT [FK_SupplierPriceHistory_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[supplier].[SupplierProducts]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_SupplierProducts_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[SupplierProducts] ADD CONSTRAINT [FK_SupplierProducts_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[FK_Suppliers_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [supplier].[Suppliers] ADD CONSTRAINT [FK_Suppliers_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_OrganizationUsers_UserAccountId_UserAccounts]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[OrganizationUsers] ADD CONSTRAINT [FK_OrganizationUsers_UserAccountId_UserAccounts] FOREIGN KEY ([UserAccountId]) REFERENCES [identity].[UserAccounts] ([Id]);');
 GO

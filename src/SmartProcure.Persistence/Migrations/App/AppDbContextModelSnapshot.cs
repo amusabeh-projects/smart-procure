@@ -1255,6 +1255,711 @@ namespace SmartProcure.Persistence.Migrations.App
                     b.ToTable("WarehouseLocations", "org");
                 });
 
+            modelBuilder.Entity("SmartProcure.Domain.Processes.CustomFieldDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("DataType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<bool>("IsFilterable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte>("Level")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OptionsJson")
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Options");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("OwnerType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ValidationJson")
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Validation");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "OwnerType", "OwnerId", "Level", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomFieldDefinitions_Owner_Level_Code")
+                        .HasFilter("[OwnerId] IS NOT NULL");
+
+                    b.ToTable("CustomFieldDefinitions", "process", t =>
+                        {
+                            t.HasTrigger("TR_CustomFieldDefinitions_Immutable");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinitions_DataType", "[DataType] IN (1, 2, 3, 4, 5, 6, 7)");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinitions_Label_IsJson", "[Label] IS NULL OR ISJSON([Label]) = 1");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinitions_Level", "[Level] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinitions_Options_IsJson", "[Options] IS NULL OR ISJSON([Options]) = 1");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinitions_Owner", "[OwnerType] <> 1 OR [OwnerId] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinitions_OwnerType", "[OwnerType] IN (1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("CK_CustomFieldDefinitions_Validation_IsJson", "[Validation] IS NULL OR ISJSON([Validation]) = 1");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.DocumentSequence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CurrentPeriod")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("NextValue")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Pattern")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<byte>("ResetPolicy")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("SequenceKey")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("TenantId", "SequenceKey", "BranchId", "CurrentPeriod")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentSequences_TenantId_Key_Branch_Period")
+                        .HasFilter("[BranchId] IS NOT NULL");
+
+                    b.ToTable("DocumentSequences", "process", t =>
+                        {
+                            t.HasCheckConstraint("CK_DocumentSequences_NextValue", "[NextValue] >= 1");
+
+                            t.HasCheckConstraint("CK_DocumentSequences_Period", "([ResetPolicy] = 1 AND [CurrentPeriod] = 0) OR ([ResetPolicy] = 2 AND [CurrentPeriod] >= 2000)");
+
+                            t.HasCheckConstraint("CK_DocumentSequences_ResetPolicy", "[ResetPolicy] IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.DocumentTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("DocumentType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "DocumentType", "Code", "Language")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentTemplates_TenantId_DocumentType_Code_Language");
+
+                    b.ToTable("DocumentTemplates", "process", t =>
+                        {
+                            t.HasCheckConstraint("CK_DocumentTemplates_DocumentType", "[DocumentType] IN (1, 2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.RequestType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CurrentVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IconKey")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("CurrentVersionId");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RequestTypes_TenantId_Code");
+
+                    b.ToTable("RequestTypes", "process", t =>
+                        {
+                            t.HasCheckConstraint("CK_RequestTypes_Name_IsJson", "[Name] IS NULL OR ISJSON([Name]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.RequestTypeVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Behavior")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("DocumentTemplateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NumberingSequenceKey")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("RequestTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("WorkflowVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("DocumentTemplateId");
+
+                    b.HasIndex("RequestTypeId");
+
+                    b.HasIndex("WorkflowVersionId");
+
+                    b.HasIndex("TenantId", "RequestTypeId", "VersionNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RequestTypeVersions_TenantId_RequestTypeId_VersionNo");
+
+                    b.ToTable("RequestTypeVersions", "process", t =>
+                        {
+                            t.HasTrigger("TR_RequestTypeVersions_Immutable");
+
+                            t.HasCheckConstraint("CK_RequestTypeVersions_Behavior_IsJson", "[Behavior] IS NULL OR ISJSON([Behavior]) = 1");
+
+                            t.HasCheckConstraint("CK_RequestTypeVersions_PublishedAt", "[Status] = 1 OR [PublishedAt] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_RequestTypeVersions_Status", "[Status] IN (1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_RequestTypeVersions_VersionNo", "[VersionNo] >= 1");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.StageApproverRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("RuleType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("StageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("StageId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TenantId", "StageId")
+                        .HasDatabaseName("IX_StageApproverRules_TenantId_StageId");
+
+                    b.ToTable("StageApproverRules", "process", t =>
+                        {
+                            t.HasTrigger("TR_StageApproverRules_Immutable");
+
+                            t.HasCheckConstraint("CK_StageApproverRules_RuleType", "[RuleType] IN (1, 2, 3, 4, 5, 6)");
+
+                            t.HasCheckConstraint("CK_StageApproverRules_Target", "([RuleType] = 1 AND [UserId] IS NOT NULL AND [RoleId] IS NULL) OR ([RuleType] IN (2, 3, 4) AND [RoleId] IS NOT NULL AND [UserId] IS NULL) OR ([RuleType] IN (5, 6) AND [UserId] IS NULL AND [RoleId] IS NULL)");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.StageCondition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ExpressionJson")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Expression");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("StageId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "StageId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StageConditions_TenantId_StageId");
+
+                    b.ToTable("StageConditions", "process", t =>
+                        {
+                            t.HasTrigger("TR_StageConditions_Immutable");
+
+                            t.HasCheckConstraint("CK_StageConditions_Expression_IsJson", "[Expression] IS NULL OR ISJSON([Expression]) = 1");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte>("AppliesTo")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowDefinitions_TenantId_Code");
+
+                    b.ToTable("WorkflowDefinitions", "process", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkflowDefinitions_AppliesTo", "[AppliesTo] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_WorkflowDefinitions_Name_IsJson", "[Name] IS NULL OR ISJSON([Name]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowStage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EscalateToRuleJson")
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("EscalateToRule");
+
+                    b.Property<byte>("Mode")
+                        .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("RequiredApprovals")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SlaHours")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StageNo")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("WorkflowVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("WorkflowVersionId");
+
+                    b.HasIndex("TenantId", "WorkflowVersionId", "StageNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowStages_TenantId_WorkflowVersionId_StageNo");
+
+                    b.ToTable("WorkflowStages", "process", t =>
+                        {
+                            t.HasTrigger("TR_WorkflowStages_Immutable");
+
+                            t.HasCheckConstraint("CK_WorkflowStages_EscalateToRule_IsJson", "[EscalateToRule] IS NULL OR ISJSON([EscalateToRule]) = 1");
+
+                            t.HasCheckConstraint("CK_WorkflowStages_Mode", "[Mode] IN (1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("CK_WorkflowStages_Name_IsJson", "[Name] IS NULL OR ISJSON([Name]) = 1");
+
+                            t.HasCheckConstraint("CK_WorkflowStages_RequiredApprovals", "([Mode] = 4 AND [RequiredApprovals] >= 1) OR ([Mode] <> 4 AND [RequiredApprovals] IS NULL)");
+
+                            t.HasCheckConstraint("CK_WorkflowStages_SlaHours", "[SlaHours] IS NULL OR [SlaHours] >= 1");
+
+                            t.HasCheckConstraint("CK_WorkflowStages_StageNo", "[StageNo] >= 1");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte>("ReturnBehavior")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("WorkflowDefinitionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("TenantId", "Id");
+
+                    b.HasIndex("WorkflowDefinitionId");
+
+                    b.HasIndex("TenantId", "WorkflowDefinitionId", "VersionNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkflowVersions_TenantId_WorkflowDefinitionId_VersionNo");
+
+                    b.ToTable("WorkflowVersions", "process", t =>
+                        {
+                            t.HasTrigger("TR_WorkflowVersions_Immutable");
+
+                            t.HasCheckConstraint("CK_WorkflowVersions_PublishedAt", "[Status] = 1 OR [PublishedAt] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_WorkflowVersions_ReturnBehavior", "[ReturnBehavior] IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_WorkflowVersions_Status", "[Status] IN (1, 2, 3)");
+
+                            t.HasCheckConstraint("CK_WorkflowVersions_VersionNo", "[VersionNo] >= 1");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Suppliers.PaymentTerm", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1853,6 +2558,88 @@ namespace SmartProcure.Persistence.Migrations.App
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SmartProcure.Domain.Processes.DocumentSequence", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Organizations.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.RequestType", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Processes.RequestTypeVersion", null)
+                        .WithMany()
+                        .HasForeignKey("CurrentVersionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.RequestTypeVersion", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Processes.DocumentTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentTemplateId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Processes.RequestType", null)
+                        .WithMany()
+                        .HasForeignKey("RequestTypeId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Processes.WorkflowVersion", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.StageApproverRule", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Organizations.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Processes.WorkflowStage", null)
+                        .WithMany("ApproverRules")
+                        .HasForeignKey("StageId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Organizations.OrganizationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.StageCondition", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Processes.WorkflowStage", null)
+                        .WithOne("Condition")
+                        .HasForeignKey("SmartProcure.Domain.Processes.StageCondition", "StageId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowStage", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Processes.WorkflowVersion", null)
+                        .WithMany("Stages")
+                        .HasForeignKey("WorkflowVersionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowVersion", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Processes.WorkflowDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowDefinitionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Suppliers.Supplier", b =>
                 {
                     b.HasOne("SmartProcure.Domain.Suppliers.PaymentTerm", null)
@@ -1917,6 +2704,18 @@ namespace SmartProcure.Persistence.Migrations.App
             modelBuilder.Entity("SmartProcure.Domain.Organizations.Role", b =>
                 {
                     b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowStage", b =>
+                {
+                    b.Navigation("ApproverRules");
+
+                    b.Navigation("Condition");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Processes.WorkflowVersion", b =>
+                {
+                    b.Navigation("Stages");
                 });
 
             modelBuilder.Entity("SmartProcure.Domain.Suppliers.Supplier", b =>
