@@ -199,6 +199,7 @@ public sealed class InventoryBalance : AggregateRoot
 }
 
 /// <summary>One stock movement. Append-only: app_tenant is denied UPDATE and DELETE.</summary>
+[NotAudited] // it is the stock history itself
 public sealed class InventoryTransaction : TenantEntity
 {
     private InventoryTransaction() { }
@@ -656,6 +657,8 @@ public sealed class GoodsReceipt : AggregateRoot
         }
         Number = Stock.Number(number, "receipt.number");
         Status = GoodsReceiptStatus.Posted;
+        Raise(new BusinessEventOccurred("GoodsReceived", nameof(GoodsReceipt), Id, ReceivedAt,
+            new Dictionary<string, object?> { ["number"] = Number, ["purchaseOrderId"] = PurchaseOrderId }));
     }
 
     public void Cancel()

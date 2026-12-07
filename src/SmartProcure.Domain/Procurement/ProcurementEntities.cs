@@ -175,6 +175,8 @@ public sealed class Request : AggregateRoot
         }
         Status = RequestStatus.Submitted;
         SubmittedAt = at;
+        Raise(new BusinessEventOccurred("RequestSubmitted", nameof(Request), Id, at,
+            new Dictionary<string, object?> { ["number"] = Number, ["estimatedTotal"] = EstimatedTotal }));
     }
 
     public void StartApproval() => Transition(RequestStatus.Submitted, RequestStatus.InApproval);
@@ -183,6 +185,8 @@ public sealed class Request : AggregateRoot
     {
         Transition(RequestStatus.InApproval, RequestStatus.Approved);
         ApprovedAt = at;
+        Raise(new BusinessEventOccurred("RequestApproved", nameof(Request), Id, at,
+            new Dictionary<string, object?> { ["number"] = Number }));
     }
 
     public void Reject() => Transition(RequestStatus.InApproval, RequestStatus.Rejected);
@@ -584,6 +588,7 @@ public sealed class ApprovalTask : AuditableTenantEntity
 }
 
 /// <summary>Append-only log of what each approver did (app_tenant is denied UPDATE/DELETE).</summary>
+[NotAudited] // append-only approval history
 public sealed class ApprovalAction : TenantEntity
 {
     private ApprovalAction() { }
@@ -708,6 +713,8 @@ public sealed class PurchaseOrder : AggregateRoot
         }
         Status = PurchaseOrderStatus.Issued;
         IssuedAt = at;
+        Raise(new BusinessEventOccurred("PoIssued", nameof(PurchaseOrder), Id, at,
+            new Dictionary<string, object?> { ["number"] = Number, ["supplierId"] = SupplierId }));
     }
 
     public void Acknowledge()

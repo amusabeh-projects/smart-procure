@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Inventory;
+using SmartProcure.Domain.Shared;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Processes;
 using SmartProcure.Domain.Procurement;
@@ -74,6 +75,15 @@ public interface IAppDbContext
     DbSet<GoodsReceipt> GoodsReceipts { get; }
     DbSet<GoodsReceiptLine> GoodsReceiptLines { get; }
     DbSet<ReorderSuggestion> ReorderSuggestions { get; }
+
+    DbSet<Attachment> Attachments { get; }
+    DbSet<ExchangeRate> ExchangeRates { get; }
+    DbSet<Notification> Notifications { get; }
+    DbSet<NotificationRule> NotificationRules { get; }
+    DbSet<NotificationTemplate> NotificationTemplates { get; }
+    DbSet<AuditLog> AuditLogs { get; }
+    DbSet<BusinessEvent> BusinessEvents { get; }
+    DbSet<DocumentSnapshot> DocumentSnapshots { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

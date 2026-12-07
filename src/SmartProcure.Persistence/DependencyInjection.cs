@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
 using SmartProcure.Persistence.Interceptors;
 using SmartProcure.Persistence.Inventory;
+using SmartProcure.Persistence.Outbox;
 using SmartProcure.Persistence.Tenancy;
 
 namespace SmartProcure.Persistence;
@@ -15,6 +16,8 @@ public static class DependencyInjection
         services.AddMemoryCache();
 
         services.AddScoped<AuditStampInterceptor>();
+        services.AddScoped<DomainEventsInterceptor>();
+        services.AddScoped<AuditInterceptor>();
         services.AddScoped<TenantWriteGuardInterceptor>();
         services.AddScoped<TenantSessionContextInterceptor>();
 
@@ -29,14 +32,18 @@ public static class DependencyInjection
                 sql.EnableRetryOnFailure(maxRetryCount: 3);
             });
 
-            // Order matters: soft-delete conversion and audit stamps first, then the tenant guard.
+            // Order matters: soft-delete conversion and stamps, then domain events and audit rows
+            // (which add rows of their own), then the tenant guard, which stamps TenantId on all of them.
             options.AddInterceptors(
                 sp.GetRequiredService<AuditStampInterceptor>(),
+                sp.GetRequiredService<DomainEventsInterceptor>(),
+                sp.GetRequiredService<AuditInterceptor>(),
                 sp.GetRequiredService<TenantWriteGuardInterceptor>(),
                 sp.GetRequiredService<TenantSessionContextInterceptor>());
         });
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IInventoryPostingService, InventoryPostingService>();
+        services.AddScoped<IOutboxProcessor, OutboxProcessor>();
 
         services.AddDbContext<PlatformDbContext>(options =>
             options.UseSqlServer(

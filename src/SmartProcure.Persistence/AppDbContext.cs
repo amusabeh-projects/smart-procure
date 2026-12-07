@@ -4,6 +4,7 @@ using SmartProcure.Application.Abstractions;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Inventory;
+using SmartProcure.Domain.Shared;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Processes;
 using SmartProcure.Domain.Procurement;
@@ -86,6 +87,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
     public DbSet<GoodsReceiptLine> GoodsReceiptLines => Set<GoodsReceiptLine>();
     public DbSet<ReorderSuggestion> ReorderSuggestions => Set<ReorderSuggestion>();
+
+    public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationRule> NotificationRules => Set<NotificationRule>();
+    public DbSet<NotificationTemplate> NotificationTemplates => Set<NotificationTemplate>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<BusinessEvent> BusinessEvents => Set<BusinessEvent>();
+    public DbSet<DocumentSnapshot> DocumentSnapshots => Set<DocumentSnapshot>();
+
+    // Not tenant-filtered and not on IAppDbContext: written by interceptors, processed as app_platform.
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<BackgroundJobRun> BackgroundJobRuns => Set<BackgroundJobRun>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
