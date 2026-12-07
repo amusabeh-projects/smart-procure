@@ -28,17 +28,24 @@ Follow them. Ask before deviating, and update the spec when a decision changes.
 
 ## Phase 2 status
 Done: steps 1–3 (skeleton, domain base, tenancy plumbing), step 4 for platform/identity (5 tables), org (13), catalog (7),
-supplier (6), process (10) and procurement (9), RLS + composite tenant FKs (generated script), isolation tests 6–12, architecture tests.
+supplier (6), process (10), procurement (9) and inventory (12) with `IInventoryPostingService`, RLS + composite tenant FKs (generated script), isolation tests 6–12, architecture tests.
 
 Next, in order (spec section 4 has every column, key and index):
 1. ~~`supplier` schema – 6 tables.~~ Done; its migration is generated with `./scripts/add-migration.sh App_0004_Supplier`.
 2. ~~`process` schema – 10 tables.~~ Done; migration `./scripts/add-migration.sh App_0005_Process`.
 3. ~~`procurement` schema – 9 tables.~~ Done; migration `./scripts/add-migration.sh App_0006_Procurement`.
-4. `inventory` schema – 12 tables + `IInventoryPostingService` (spec section 5.3).
+4. ~~`inventory` schema – 12 tables + `IInventoryPostingService` (spec section 5.3).~~ Done; migration `./scripts/add-migration.sh App_0007_Inventory`.
 5. `common` schema – 10 tables, `AuditInterceptor` writing AuditLogs, outbox.
 6. Remaining platform/identity/ref tables (PlanFeatures, Industries, IndustryTemplates, ModuleDefinitions, PermissionDefinitions, PlatformUsers, RefreshTokens, VerificationTokens, SupplierAccounts, ref.*).
 7. Document numbering service (spec 5.1), TenantProvisioningService + Restaurant template (spec 7.3).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
+
+## Stock rules
+- Stock changes only through `IInventoryPostingService` (never write `InventoryBalances` or `InventoryTransactions` directly).
+  It locks balance rows (UPDLOCK, HOLDLOCK) in a fixed order, is idempotent per (SourceType, SourceLineId, Type),
+  and runs inside the execution strategy, so call it with no pending changes on the context.
+- `InventoryTransactions` is append-only (DENY UPDATE, DELETE to app_tenant). Corrections are new movements.
+- Negative stock is allowed only when the `inventory.allowNegativeStock` organization setting is `true`.
 
 ## Database rules beyond RLS
 `Security/tenant-rules.sql` holds hand-written, idempotent rules (today: triggers that freeze published workflow and

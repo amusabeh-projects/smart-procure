@@ -8,12 +8,14 @@ using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Platform;
 using SmartProcure.Domain.Identity;
+using SmartProcure.Domain.Inventory;
 using SmartProcure.Domain.Processes;
 using SmartProcure.Domain.Procurement;
 using SmartProcure.Domain.Suppliers;
 using SmartProcure.Infrastructure.Tenancy;
 using SmartProcure.Persistence;
 using SmartProcure.Persistence.Interceptors;
+using SmartProcure.Persistence.Inventory;
 using SmartProcure.Persistence.Security;
 using Testcontainers.MsSql;
 
@@ -59,6 +61,12 @@ public sealed class SqlServerFixture : IAsyncLifetime
     public sealed record ProcurementSeed(Guid MemberId, Guid RequestId, Guid RequestLineId, Guid ApprovalInstanceId,
         Guid StageInstanceId, Guid PurchaseOrderId, Guid PurchaseOrderLineId);
 
+    /// <summary>Per-tenant seed: a warehouse, and a second issued PO whose 50 units were received and posted to stock.</summary>
+    public InventorySeed AlphaInventory { get; private set; } = null!;
+    public InventorySeed BetaInventory { get; private set; } = null!;
+
+    public sealed record InventorySeed(Guid WarehouseId, Guid PurchaseOrderId, Guid GoodsReceiptId, Guid BalanceId);
+
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
@@ -95,13 +103,16 @@ public sealed class SqlServerFixture : IAsyncLifetime
         new(new DbContextOptionsBuilder<PlatformDbContext>().UseSqlServer(AdminConnectionString).Options);
 
     /// <summary>An AppDbContext wired exactly like production: audit, write guard, session context.</summary>
-    public AppDbContext NewAppContext(Guid? tenantId, string? connectionString = null)
+    public AppDbContext NewAppContext(Guid? tenantId, string? connectionString = null, bool retryOnFailure = false)
     {
         var tenant = new TenantContext();
         if (tenantId is { } id) tenant.SetTenant(id, TenantState.Active);
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlServer(connectionString ?? AdminConnectionString)
+            .UseSqlServer(connectionString ?? AdminConnectionString, sql =>
+            {
+                if (retryOnFailure) sql.EnableRetryOnFailure(maxRetryCount: 3); // as in production
+            })
             .AddInterceptors(
                 new AuditStampInterceptor(new TestUser(), new TestClock()),
                 new TenantWriteGuardInterceptor(tenant),
@@ -127,6 +138,45 @@ public sealed class SqlServerFixture : IAsyncLifetime
         BetaProcess = await SeedProcessAsync(BetaId, "BETA");
         AlphaProcurement = await SeedProcurementAsync(AlphaId, "alpha", AlphaBranchId, Alpha, AlphaProcess);
         BetaProcurement = await SeedProcurementAsync(BetaId, "beta", BetaBranchId, Beta, BetaProcess);
+        AlphaInventory = await SeedInventoryAsync(AlphaId, AlphaBranchId, Alpha);
+        BetaInventory = await SeedInventoryAsync(BetaId, BetaBranchId, Beta);
+    }
+
+    /// <summary>The stock posting service on its own context, wired like production.</summary>
+    public (AppDbContext Db, InventoryPostingService Posting) NewPostingService(Guid tenantId)
+    {
+        var tenant = new TenantContext();
+        tenant.SetTenant(tenantId, TenantState.Active);
+        var context = NewAppContext(tenantId, retryOnFailure: true);
+        return (context, new InventoryPostingService(context, tenant, new TestUser(), new TestClock()));
+    }
+
+    private async Task<InventorySeed> SeedInventoryAsync(Guid tenantId, Guid branchId, TenantSeed catalog)
+    {
+        Guid warehouseId, orderId, receiptId;
+        await using (var db = NewAppContext(tenantId))
+        {
+            warehouseId = await db.Warehouses.Select(w => w.Id).FirstAsync();
+            var order = new PurchaseOrder(catalog.SupplierId, branchId, "SAR", 1m);
+            var orderLine = order.AddLine(catalog.ProductId, null, "Stock seed", catalog.UnitId, 50m, 1m, 2m);
+            order.Issue("PO-INV-0001", DateTime.UtcNow);
+            var receipt = new GoodsReceipt(order.Id, warehouseId, DateTime.UtcNow, "DN-1");
+            receipt.AddLine(orderLine.Id, catalog.ProductId, catalog.UnitId, 1m, 50m, 50m, 0m, 0m);
+            db.PurchaseOrders.Add(order);
+            db.GoodsReceipts.Add(receipt);
+            await db.SaveChangesAsync();
+            (orderId, receiptId) = (order.Id, receipt.Id);
+        }
+
+        var (context, posting) = NewPostingService(tenantId);
+        await using (context)
+        {
+            await posting.PostGoodsReceiptAsync(receiptId, "GRN-0001");
+            var balanceId = await context.InventoryBalances
+                .Where(b => b.ProductId == catalog.ProductId && b.WarehouseId == warehouseId)
+                .Select(b => b.Id).SingleAsync();
+            return new InventorySeed(warehouseId, orderId, receiptId, balanceId);
+        }
     }
 
     private async Task<ProcurementSeed> SeedProcurementAsync(Guid tenantId, string prefix, Guid branchId, TenantSeed catalog, ProcessSeed process)
@@ -247,6 +297,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::process TO app_tenant;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::procurement TO app_tenant;",
             "DENY UPDATE, DELETE ON procurement.ApprovalActions TO app_tenant;", // append-only
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::inventory TO app_tenant;",
+            "DENY UPDATE, DELETE ON inventory.InventoryTransactions TO app_tenant;", // append-only
             "CREATE USER app_platform FOR LOGIN app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;",
@@ -255,6 +307,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "GRANT SELECT ON SCHEMA::supplier TO app_platform;",
             "GRANT SELECT ON SCHEMA::process TO app_platform;",
             "GRANT SELECT ON SCHEMA::procurement TO app_platform;",
+            "GRANT SELECT ON SCHEMA::inventory TO app_platform;",
         ]);
     }
 

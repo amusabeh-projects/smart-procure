@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SmartProcure.Domain.Catalog;
+using SmartProcure.Domain.Inventory;
 using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Processes;
 using SmartProcure.Domain.Procurement;
@@ -60,6 +61,19 @@ public interface IAppDbContext
     DbSet<PurchaseOrder> PurchaseOrders { get; }
     DbSet<PurchaseOrderLine> PurchaseOrderLines { get; }
     DbSet<PurchaseOrderRevision> PurchaseOrderRevisions { get; }
+
+    DbSet<InventoryBalance> InventoryBalances { get; }
+    DbSet<InventoryTransaction> InventoryTransactions { get; }
+    DbSet<StockTransfer> StockTransfers { get; }
+    DbSet<StockTransferLine> StockTransferLines { get; }
+    DbSet<StockAdjustment> StockAdjustments { get; }
+    DbSet<StockAdjustmentLine> StockAdjustmentLines { get; }
+    DbSet<StockCount> StockCounts { get; }
+    DbSet<StockCountLine> StockCountLines { get; }
+    DbSet<StockReservation> StockReservations { get; }
+    DbSet<GoodsReceipt> GoodsReceipts { get; }
+    DbSet<GoodsReceiptLine> GoodsReceiptLines { get; }
+    DbSet<ReorderSuggestion> ReorderSuggestions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

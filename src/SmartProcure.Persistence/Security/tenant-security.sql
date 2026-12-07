@@ -23,6 +23,18 @@ INSERT INTO @tables ([Name]) VALUES
     (N'[catalog].[ProductUnitConversions]'),
     (N'[catalog].[Products]'),
     (N'[catalog].[UnitsOfMeasure]'),
+    (N'[inventory].[GoodsReceiptLines]'),
+    (N'[inventory].[GoodsReceipts]'),
+    (N'[inventory].[InventoryBalances]'),
+    (N'[inventory].[InventoryTransactions]'),
+    (N'[inventory].[ReorderSuggestions]'),
+    (N'[inventory].[StockAdjustmentLines]'),
+    (N'[inventory].[StockAdjustments]'),
+    (N'[inventory].[StockCountLines]'),
+    (N'[inventory].[StockCounts]'),
+    (N'[inventory].[StockReservations]'),
+    (N'[inventory].[StockTransferLines]'),
+    (N'[inventory].[StockTransfers]'),
     (N'[org].[ApprovalDelegations]'),
     (N'[org].[Branches]'),
     (N'[org].[CostCenters]'),
@@ -93,6 +105,64 @@ GO
 IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[ProductCategories]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_CategoryId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_CategoryId_Tenant] FOREIGN KEY ([TenantId], [CategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);');
 GO
 IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_DefaultPurchaseUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_DefaultPurchaseUnitId_Tenant] FOREIGN KEY ([TenantId], [DefaultPurchaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceiptLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[GoodsReceipts]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceiptLines_GoodsReceiptId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceiptLines] ADD CONSTRAINT [FK_GoodsReceiptLines_GoodsReceiptId_Tenant] FOREIGN KEY ([TenantId], [GoodsReceiptId]) REFERENCES [inventory].[GoodsReceipts] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceiptLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceiptLines_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceiptLines] ADD CONSTRAINT [FK_GoodsReceiptLines_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceiptLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[PurchaseOrderLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceiptLines_PurchaseOrderLineId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceiptLines] ADD CONSTRAINT [FK_GoodsReceiptLines_PurchaseOrderLineId_Tenant] FOREIGN KEY ([TenantId], [PurchaseOrderLineId]) REFERENCES [procurement].[PurchaseOrderLines] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceiptLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceiptLines_ReceivedUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceiptLines] ADD CONSTRAINT [FK_GoodsReceiptLines_ReceivedUnitId_Tenant] FOREIGN KEY ([TenantId], [ReceivedUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceipts]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[PurchaseOrders]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceipts_PurchaseOrderId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceipts] ADD CONSTRAINT [FK_GoodsReceipts_PurchaseOrderId_Tenant] FOREIGN KEY ([TenantId], [PurchaseOrderId]) REFERENCES [procurement].[PurchaseOrders] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceipts]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceipts_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceipts] ADD CONSTRAINT [FK_GoodsReceipts_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryBalances]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[WarehouseLocations]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryBalances_LocationId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryBalances] ADD CONSTRAINT [FK_InventoryBalances_LocationId_Tenant] FOREIGN KEY ([TenantId], [LocationId]) REFERENCES [org].[WarehouseLocations] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryBalances]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryBalances_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryBalances] ADD CONSTRAINT [FK_InventoryBalances_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryBalances]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryBalances_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryBalances] ADD CONSTRAINT [FK_InventoryBalances_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryTransactions]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[WarehouseLocations]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryTransactions_LocationId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryTransactions] ADD CONSTRAINT [FK_InventoryTransactions_LocationId_Tenant] FOREIGN KEY ([TenantId], [LocationId]) REFERENCES [org].[WarehouseLocations] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryTransactions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryTransactions_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryTransactions] ADD CONSTRAINT [FK_InventoryTransactions_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryTransactions]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryTransactions_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryTransactions] ADD CONSTRAINT [FK_InventoryTransactions_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[ReorderSuggestions]', N'U') IS NOT NULL AND OBJECT_ID(N'[procurement].[Requests]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_ReorderSuggestions_ConvertedRequestId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[ReorderSuggestions] ADD CONSTRAINT [FK_ReorderSuggestions_ConvertedRequestId_Tenant] FOREIGN KEY ([TenantId], [ConvertedRequestId]) REFERENCES [procurement].[Requests] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[ReorderSuggestions]', N'U') IS NOT NULL AND OBJECT_ID(N'[supplier].[Suppliers]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_ReorderSuggestions_PreferredSupplierId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[ReorderSuggestions] ADD CONSTRAINT [FK_ReorderSuggestions_PreferredSupplierId_Tenant] FOREIGN KEY ([TenantId], [PreferredSupplierId]) REFERENCES [supplier].[Suppliers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[ReorderSuggestions]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_ReorderSuggestions_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[ReorderSuggestions] ADD CONSTRAINT [FK_ReorderSuggestions_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[ReorderSuggestions]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_ReorderSuggestions_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[ReorderSuggestions] ADD CONSTRAINT [FK_ReorderSuggestions_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockAdjustmentLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[StockAdjustments]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockAdjustmentLines_AdjustmentId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockAdjustmentLines] ADD CONSTRAINT [FK_StockAdjustmentLines_AdjustmentId_Tenant] FOREIGN KEY ([TenantId], [AdjustmentId]) REFERENCES [inventory].[StockAdjustments] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockAdjustmentLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockAdjustmentLines_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockAdjustmentLines] ADD CONSTRAINT [FK_StockAdjustmentLines_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockAdjustments]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockAdjustments_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockAdjustments] ADD CONSTRAINT [FK_StockAdjustments_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockCountLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[StockCounts]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockCountLines_CountId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockCountLines] ADD CONSTRAINT [FK_StockCountLines_CountId_Tenant] FOREIGN KEY ([TenantId], [CountId]) REFERENCES [inventory].[StockCounts] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockCountLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[WarehouseLocations]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockCountLines_LocationId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockCountLines] ADD CONSTRAINT [FK_StockCountLines_LocationId_Tenant] FOREIGN KEY ([TenantId], [LocationId]) REFERENCES [org].[WarehouseLocations] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockCountLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockCountLines_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockCountLines] ADD CONSTRAINT [FK_StockCountLines_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockCounts]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockCounts_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockCounts] ADD CONSTRAINT [FK_StockCounts_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockReservations]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockReservations_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockReservations] ADD CONSTRAINT [FK_StockReservations_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockReservations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockReservations_WarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockReservations] ADD CONSTRAINT [FK_StockReservations_WarehouseId_Tenant] FOREIGN KEY ([TenantId], [WarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockTransferLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockTransferLines_ProductId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockTransferLines] ADD CONSTRAINT [FK_StockTransferLines_ProductId_Tenant] FOREIGN KEY ([TenantId], [ProductId]) REFERENCES [catalog].[Products] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockTransferLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[StockTransfers]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockTransferLines_TransferId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockTransferLines] ADD CONSTRAINT [FK_StockTransferLines_TransferId_Tenant] FOREIGN KEY ([TenantId], [TransferId]) REFERENCES [inventory].[StockTransfers] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockTransfers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockTransfers_FromWarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockTransfers] ADD CONSTRAINT [FK_StockTransfers_FromWarehouseId_Tenant] FOREIGN KEY ([TenantId], [FromWarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockTransfers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[Warehouses]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockTransfers_ToWarehouseId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockTransfers] ADD CONSTRAINT [FK_StockTransfers_ToWarehouseId_Tenant] FOREIGN KEY ([TenantId], [ToWarehouseId]) REFERENCES [org].[Warehouses] ([TenantId], [Id]);');
 GO
 IF OBJECT_ID(N'[org].[ApprovalDelegations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_ApprovalDelegations_FromUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_FromUserId_Tenant] FOREIGN KEY ([TenantId], [FromUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
@@ -221,6 +291,30 @@ GO
 IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
 IF OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_UnitsOfMeasure_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[UnitsOfMeasure] ADD CONSTRAINT [FK_UnitsOfMeasure_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceiptLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceiptLines_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceiptLines] ADD CONSTRAINT [FK_GoodsReceiptLines_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[GoodsReceipts]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceipts_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceipts] ADD CONSTRAINT [FK_GoodsReceipts_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryBalances]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryBalances_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryBalances] ADD CONSTRAINT [FK_InventoryBalances_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[InventoryTransactions]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_InventoryTransactions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[InventoryTransactions] ADD CONSTRAINT [FK_InventoryTransactions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[ReorderSuggestions]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_ReorderSuggestions_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[ReorderSuggestions] ADD CONSTRAINT [FK_ReorderSuggestions_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockAdjustmentLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockAdjustmentLines_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockAdjustmentLines] ADD CONSTRAINT [FK_StockAdjustmentLines_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockAdjustments]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockAdjustments_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockAdjustments] ADD CONSTRAINT [FK_StockAdjustments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockCountLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockCountLines_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockCountLines] ADD CONSTRAINT [FK_StockCountLines_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockCounts]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockCounts_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockCounts] ADD CONSTRAINT [FK_StockCounts_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockReservations]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockReservations_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockReservations] ADD CONSTRAINT [FK_StockReservations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockTransferLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockTransferLines_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockTransferLines] ADD CONSTRAINT [FK_StockTransferLines_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[inventory].[StockTransfers]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_StockTransfers_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[StockTransfers] ADD CONSTRAINT [FK_StockTransfers_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
 IF OBJECT_ID(N'[org].[ApprovalDelegations]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[FK_ApprovalDelegations_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [org].[ApprovalDelegations] ADD CONSTRAINT [FK_ApprovalDelegations_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
