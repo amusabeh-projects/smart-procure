@@ -10,8 +10,11 @@ foreach ($context in 'PlatformDbContext', 'AppDbContext') {
     if ($LASTEXITCODE -ne 0) { throw "Migrating $context failed." }
 }
 
-Get-Content deploy/sql/principals.dev.sql -Raw |
-    docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'SmartProcure_Dev_2026!' -i /dev/stdin
+# Copy the file in rather than piping it: Windows PowerShell adds a byte-order mark to piped text, which sqlcmd rejects.
+# -b makes sqlcmd fail on the first SQL error instead of carrying on.
+docker compose cp deploy/sql/principals.dev.sql sqlserver:/tmp/principals.dev.sql
+if ($LASTEXITCODE -ne 0) { throw "Copying principals.dev.sql into the container failed." }
+docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P 'SmartProcure_Dev_2026!' -i /tmp/principals.dev.sql
 if ($LASTEXITCODE -ne 0) { throw "Creating the dev principals failed." }
 
 Write-Host "Database ready."
