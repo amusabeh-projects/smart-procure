@@ -108,7 +108,7 @@ public sealed class AuditInterceptor(ICurrentUser currentUser, IClock clock) : S
         !SkippedProperties.Contains(property.Name)
         && !property.IsConcurrencyToken
         && property.GetComputedColumnSql() is null
-        && property.PropertyInfo?.IsDefined(typeof(AuditIgnoreAttribute)) != true;
+        && property.PropertyInfo?.IsDefined(typeof(AuditIgnoreAttribute), inherit: true) != true;
 
     /// <summary>The value as the database stores it, so the JSON matches what a query would show.</summary>
     private static object? ToStore(IProperty property, object? value)
