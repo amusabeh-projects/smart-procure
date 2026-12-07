@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
 using SmartProcure.Domain.Catalog;
 using SmartProcure.Domain.Common;
+using SmartProcure.Domain.Organizations;
 using SmartProcure.Domain.Procurement;
 using SmartProcure.Domain.Shared;
 using SmartProcure.Infrastructure.Tenancy;
@@ -83,14 +84,22 @@ public sealed class CommonIsolationTests(SqlServerFixture db)
 
             product.SetStockRules(5m, 20m);
             await alpha.SaveChangesAsync();
+        }
 
-            alpha.Products.Remove(product);
+        Guid branchId; // a soft delete (a product would cascade to its unit conversions, so use a branch)
+        await using (var alpha = db.NewAppContext(db.AlphaId))
+        {
+            var branch = new Branch($"AUD-{Guid.NewGuid():N}"[..20], TranslatedText.Of("en", "Audited branch"));
+            alpha.Branches.Add(branch);
+            await alpha.SaveChangesAsync();
+            branchId = branch.Id;
+            alpha.Branches.Remove(branch);
             await alpha.SaveChangesAsync();
         }
 
         await using var check = db.NewAppContext(db.AlphaId);
         var logs = await check.AuditLogs.Where(l => l.EntityId == productId).OrderBy(l => l.Action).ToListAsync();
-        Assert.Equal(new[] { AuditAction.Create, AuditAction.Update, AuditAction.SoftDelete }, logs.Select(l => l.Action));
+        Assert.Equal(new[] { AuditAction.Create, AuditAction.Update }, logs.Select(l => l.Action));
         Assert.All(logs, l => Assert.Equal(nameof(Product), l.EntityType));
 
         var created = JsonDocument.Parse(logs[0].Changes).RootElement;
@@ -102,7 +111,10 @@ public sealed class CommonIsolationTests(SqlServerFixture db)
         Assert.Equal(JsonValueKind.Null, updated.GetProperty("MinStock").GetProperty("old").ValueKind);
         Assert.Equal(5m, updated.GetProperty("MinStock").GetProperty("new").GetDecimal());
 
-        var deleted = JsonDocument.Parse(logs[2].Changes).RootElement;
+        var branchLogs = await check.AuditLogs.Where(l => l.EntityId == branchId).OrderBy(l => l.Action).ToListAsync();
+        Assert.Equal(new[] { AuditAction.Create, AuditAction.SoftDelete }, branchLogs.Select(l => l.Action));
+        var deleted = JsonDocument.Parse(branchLogs[1].Changes).RootElement;
+        Assert.Equal(new[] { "IsDeleted" }, deleted.EnumerateObject().Select(p => p.Name)); // stamps are not repeated
         Assert.True(deleted.GetProperty("IsDeleted").GetProperty("new").GetBoolean());
     }
 
