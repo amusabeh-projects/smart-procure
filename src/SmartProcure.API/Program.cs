@@ -10,6 +10,7 @@ using SmartProcure.Application;
 using SmartProcure.Application.Abstractions;
 using SmartProcure.Infrastructure;
 using SmartProcure.Persistence;
+using SmartProcure.Persistence.Platform;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +60,17 @@ builder.Services.AddExceptionHandler<ProblemExceptionHandler>();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
+
+// Platform catalog (modules, permissions, plans, industries) from code constants; adds only what is missing.
+if (app.Configuration.GetValue("Seed:PlatformCatalog", true))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var seeded = await scope.ServiceProvider.GetRequiredService<PlatformCatalogSeeder>().SeedAsync();
+    if (seeded.Total > 0)
+    {
+        app.Logger.LogInformation("Platform catalog seeded: {Result}", seeded);
+    }
+}
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();

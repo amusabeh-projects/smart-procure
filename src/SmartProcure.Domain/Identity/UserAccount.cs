@@ -19,13 +19,16 @@ public sealed class UserAccount : Entity
 
     public string Email { get; private set; } = null!;
     public string NormalizedEmail { get; private set; } = null!;
+    [AuditIgnore]
     public string PasswordHash { get; private set; } = null!;
     public bool EmailConfirmed { get; private set; }
     public bool MfaEnabled { get; private set; }
+    [AuditIgnore]
     public string? MfaSecretProtected { get; private set; }
     public DateTime? LockoutEndsAt { get; private set; }
     public int FailedCount { get; private set; }
     public string PreferredLanguage { get; private set; } = "en";
+    [AuditIgnore]
     public string SecurityStamp { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
     public byte[] RowVersion { get; private set; } = [];

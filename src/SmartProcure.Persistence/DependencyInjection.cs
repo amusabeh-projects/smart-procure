@@ -5,6 +5,7 @@ using SmartProcure.Application.Abstractions;
 using SmartProcure.Persistence.Interceptors;
 using SmartProcure.Persistence.Inventory;
 using SmartProcure.Persistence.Outbox;
+using SmartProcure.Persistence.Platform;
 using SmartProcure.Persistence.Tenancy;
 
 namespace SmartProcure.Persistence;
@@ -55,6 +56,7 @@ public static class DependencyInjection
                 }));
 
         services.AddScoped<ITenantDirectory, TenantDirectory>();
+        services.AddScoped<PlatformCatalogSeeder>();
         return services;
     }
 }
