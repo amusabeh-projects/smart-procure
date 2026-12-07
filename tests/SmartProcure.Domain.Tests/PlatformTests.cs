@@ -1,0 +1,83 @@
+using SmartProcure.Domain.Common;
+using SmartProcure.Domain.Identity;
+using SmartProcure.Domain.Platform;
+
+namespace SmartProcure.Domain.Tests;
+
+public class PlatformCatalogTests
+{
+    [Fact]
+    public void Every_permission_belongs_to_a_known_module_and_is_unique()
+    {
+        var modules = PlatformCatalog.AllModules.Select(m => m.Code).ToHashSet();
+        Assert.All(PlatformCatalog.AllPermissions, code => Assert.Contains(new PermissionDefinition(code, false).ModuleCode, modules));
+        Assert.Equal(PlatformCatalog.AllPermissions.Count, PlatformCatalog.AllPermissions.Distinct().Count());
+        Assert.Contains("Procurement.Request.Approve", PlatformCatalog.AllPermissions);
+    }
+
+    [Fact]
+    public void Plans_only_use_known_modules_and_include_the_core_ones()
+    {
+        var modules = PlatformCatalog.AllModules.ToDictionary(m => m.Code);
+        foreach (var plan in PlatformCatalog.AllPlans)
+        {
+            Assert.All(plan.ModuleCodes, m => Assert.True(modules.ContainsKey(m), $"{plan.Code}: unknown module {m}"));
+            Assert.All(modules.Values.Where(m => m.IsCore && m.Code != PlatformCatalog.Modules.Platform),
+                core => Assert.Contains(core.Code, plan.ModuleCodes));
+            Assert.DoesNotContain(PlatformCatalog.Modules.Platform, plan.ModuleCodes);
+        }
+    }
+
+    [Theory]
+    [InlineData("Procurement.Request")]
+    [InlineData("Procurement..Approve")]
+    [InlineData("A.B.C.D")]
+    public void Permission_codes_are_module_resource_action(string code) =>
+        Assert.Throws<DomainException>(() => new PermissionDefinition(code, false));
+
+    [Fact]
+    public void Published_templates_are_frozen()
+    {
+        var template = new IndustryTemplate(Guid.NewGuid(), 1, """{"categories":[]}""");
+        template.Edit("""{"categories":["Food"]}""");
+        template.Publish(DateTime.UtcNow);
+        Assert.Throws<DomainException>(() => template.Edit("{}"));
+        Assert.Throws<DomainException>(() => template.Publish(DateTime.UtcNow));
+    }
+}
+
+public class TokenTests
+{
+    private static readonly DateTime Now = new(2026, 12, 7, 12, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Tokens_are_random_and_stored_as_sha256()
+    {
+        var a = TokenHash.NewToken();
+        Assert.NotEqual(a, TokenHash.NewToken());
+        Assert.Equal(32, TokenHash.Of(a).Length);
+        Assert.Equal(TokenHash.Of(a), TokenHash.Of(a));
+    }
+
+    [Fact]
+    public void A_refresh_token_rotates_once()
+    {
+        var token = new RefreshToken(Guid.NewGuid(), null, Guid.NewGuid(), TokenHash.Of("a"), Now, Now.AddDays(1));
+        var next = token.Rotate(TokenHash.Of("b"), Now.AddHours(1), Now.AddDays(2));
+
+        Assert.Equal(token.FamilyId, next.FamilyId);
+        Assert.Equal(next.Id, token.ReplacedById);
+        Assert.False(token.IsActive(Now.AddHours(1)));
+        Assert.Throws<DomainException>(() => token.Rotate(TokenHash.Of("c"), Now.AddHours(2), Now.AddDays(2))); // reuse
+    }
+
+    [Fact]
+    public void Verification_tokens_are_single_use_purpose_bound_and_expire()
+    {
+        var token = new VerificationToken(Guid.NewGuid(), VerificationPurpose.PasswordReset, TokenHash.Of("x"), Now, Now.AddHours(1));
+        Assert.Throws<DomainException>(() => token.Use(VerificationPurpose.EmailConfirm, Now));
+        Assert.Throws<DomainException>(() => token.Use(VerificationPurpose.PasswordReset, Now.AddHours(2)));
+        token.Use(VerificationPurpose.PasswordReset, Now.AddMinutes(5));
+        Assert.Throws<DomainException>(() => token.Use(VerificationPurpose.PasswordReset, Now.AddMinutes(6)));
+    }
+}

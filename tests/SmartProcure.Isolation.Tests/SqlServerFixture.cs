@@ -316,6 +316,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "CREATE USER app_platform FOR LOGIN app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;",
+            "GRANT SELECT ON SCHEMA::ref TO app_platform;",
             "GRANT SELECT ON SCHEMA::org TO app_platform;",
             "GRANT SELECT ON SCHEMA::catalog TO app_platform;",
             "GRANT SELECT ON SCHEMA::supplier TO app_platform;",

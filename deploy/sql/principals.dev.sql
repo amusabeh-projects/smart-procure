@@ -36,6 +36,7 @@ GO
 -- Platform API and jobs: platform + identity read/write; tenant schemas read-only (RLS bypass by user name).
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;
+GRANT SELECT ON SCHEMA::ref TO app_platform; -- reference data changes only through migrations
 GRANT SELECT ON SCHEMA::org TO app_platform;
 GRANT SELECT ON SCHEMA::catalog TO app_platform;
 GRANT SELECT ON SCHEMA::supplier TO app_platform;

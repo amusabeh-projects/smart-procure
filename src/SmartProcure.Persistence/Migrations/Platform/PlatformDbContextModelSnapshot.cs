@@ -22,6 +22,99 @@ namespace SmartProcure.Persistence.Migrations.Platform
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SmartProcure.Domain.Identity.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ReplacedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplacedById");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RefreshTokens_TokenHash");
+
+                    b.HasIndex("UserAccountId", "FamilyId")
+                        .HasDatabaseName("IX_RefreshTokens_UserAccountId_FamilyId");
+
+                    b.ToTable("RefreshTokens", "identity", t =>
+                        {
+                            t.HasCheckConstraint("CK_RefreshTokens_Expiry", "[ExpiresAt] > [CreatedAt]");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Identity.SupplierAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SupplierAccounts_NormalizedEmail");
+
+                    b.ToTable("SupplierAccounts", "identity");
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Identity.UserAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -89,7 +182,208 @@ namespace SmartProcure.Persistence.Migrations.Platform
                         .IsUnique()
                         .HasDatabaseName("UX_UserAccounts_NormalizedEmail");
 
+                    b.HasIndex("PreferredLanguage");
+
                     b.ToTable("UserAccounts", "identity");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Identity.VerificationToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte>("Purpose")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VerificationTokens_TokenHash");
+
+                    b.HasIndex("UserAccountId", "Purpose")
+                        .HasDatabaseName("IX_VerificationTokens_UserAccountId_Purpose");
+
+                    b.ToTable("VerificationTokens", "identity", t =>
+                        {
+                            t.HasCheckConstraint("CK_VerificationTokens_Expiry", "[ExpiresAt] > [CreatedAt]");
+
+                            t.HasCheckConstraint("CK_VerificationTokens_Purpose", "[Purpose] IN (1, 2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.Industry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Industries_Code");
+
+                    b.ToTable("Industries", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_Industries_Name_IsJson", "[Name] IS NULL OR ISJSON([Name]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.IndustryTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("IndustryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IndustryId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("UX_IndustryTemplates_IndustryId_Version");
+
+                    b.ToTable("IndustryTemplates", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_IndustryTemplates_Payload_IsJson", "[Payload] IS NULL OR ISJSON([Payload]) = 1");
+
+                            t.HasCheckConstraint("CK_IndustryTemplates_Version", "[Version] >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.ModuleDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<bool>("IsCore")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Code")
+                        .HasName("UX_ModuleDefinitions_Code");
+
+                    b.ToTable("ModuleDefinitions", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_ModuleDefinitions_Name_IsJson", "[Name] IS NULL OR ISJSON([Name]) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.PermissionDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<bool>("IsPlatform")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModuleCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PermissionDefinitions_Code");
+
+                    b.HasIndex("ModuleCode");
+
+                    b.ToTable("PermissionDefinitions", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_PermissionDefinitions_Code", "[Code] LIKE [ModuleCode] + '.%.%'");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.PlanFeature", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FeatureCode")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("ModuleCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModuleCode");
+
+                    b.HasIndex("PlanId", "ModuleCode", "FeatureCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PlanFeatures_PlanId_ModuleCode_FeatureCode")
+                        .HasFilter("[FeatureCode] IS NOT NULL");
+
+                    b.ToTable("PlanFeatures", "platform");
                 });
 
             modelBuilder.Entity("SmartProcure.Domain.Platform.PlanLimit", b =>
@@ -116,6 +410,32 @@ namespace SmartProcure.Persistence.Migrations.Platform
                         .HasDatabaseName("UX_PlanLimits_PlanId_LimitKey");
 
                     b.ToTable("PlanLimits", "platform");
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.PlatformUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<byte>("Role")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserAccountId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PlatformUsers_UserAccountId");
+
+                    b.ToTable("PlatformUsers", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatformUsers_Role", "[Role] IN (1, 2, 3)");
+                        });
                 });
 
             modelBuilder.Entity("SmartProcure.Domain.Platform.Subscription", b =>
@@ -254,6 +574,12 @@ namespace SmartProcure.Persistence.Migrations.Platform
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BaseCurrencyCode");
+
+                    b.HasIndex("DefaultLanguage");
+
+                    b.HasIndex("IndustryId");
+
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("UX_Tenants_Slug");
@@ -269,11 +595,473 @@ namespace SmartProcure.Persistence.Migrations.Platform
                         });
                 });
 
+            modelBuilder.Entity("SmartProcure.Domain.Reference.Country", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
+
+                    b.Property<string>("DefaultCurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Code");
+
+                    b.HasIndex("DefaultCurrencyCode");
+
+                    b.ToTable("Countries", "ref", t =>
+                        {
+                            t.HasCheckConstraint("CK_Countries_Name_IsJson", "[Name] IS NULL OR ISJSON([Name]) = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "SA",
+                            DefaultCurrencyCode = "SAR",
+                            Name = "{\"en\":\"Saudi Arabia\",\"ar\":\"\\u0627\\u0644\\u0645\\u0645\\u0644\\u0643\\u0629 \\u0627\\u0644\\u0639\\u0631\\u0628\\u064A\\u0629 \\u0627\\u0644\\u0633\\u0639\\u0648\\u062F\\u064A\\u0629\"}"
+                        },
+                        new
+                        {
+                            Code = "AE",
+                            DefaultCurrencyCode = "AED",
+                            Name = "{\"en\":\"United Arab Emirates\",\"ar\":\"\\u0627\\u0644\\u0625\\u0645\\u0627\\u0631\\u0627\\u062A \\u0627\\u0644\\u0639\\u0631\\u0628\\u064A\\u0629 \\u0627\\u0644\\u0645\\u062A\\u062D\\u062F\\u0629\"}"
+                        },
+                        new
+                        {
+                            Code = "KW",
+                            DefaultCurrencyCode = "KWD",
+                            Name = "{\"en\":\"Kuwait\",\"ar\":\"\\u0627\\u0644\\u0643\\u0648\\u064A\\u062A\"}"
+                        },
+                        new
+                        {
+                            Code = "BH",
+                            DefaultCurrencyCode = "BHD",
+                            Name = "{\"en\":\"Bahrain\",\"ar\":\"\\u0627\\u0644\\u0628\\u062D\\u0631\\u064A\\u0646\"}"
+                        },
+                        new
+                        {
+                            Code = "QA",
+                            DefaultCurrencyCode = "QAR",
+                            Name = "{\"en\":\"Qatar\",\"ar\":\"\\u0642\\u0637\\u0631\"}"
+                        },
+                        new
+                        {
+                            Code = "OM",
+                            DefaultCurrencyCode = "OMR",
+                            Name = "{\"en\":\"Oman\",\"ar\":\"\\u0639\\u064F\\u0645\\u0627\\u0646\"}"
+                        },
+                        new
+                        {
+                            Code = "EG",
+                            DefaultCurrencyCode = "EGP",
+                            Name = "{\"en\":\"Egypt\",\"ar\":\"\\u0645\\u0635\\u0631\"}"
+                        },
+                        new
+                        {
+                            Code = "JO",
+                            DefaultCurrencyCode = "JOD",
+                            Name = "{\"en\":\"Jordan\",\"ar\":\"\\u0627\\u0644\\u0623\\u0631\\u062F\\u0646\"}"
+                        },
+                        new
+                        {
+                            Code = "US",
+                            DefaultCurrencyCode = "USD",
+                            Name = "{\"en\":\"United States\",\"ar\":\"\\u0627\\u0644\\u0648\\u0644\\u0627\\u064A\\u0627\\u062A \\u0627\\u0644\\u0645\\u062A\\u062D\\u062F\\u0629\"}"
+                        },
+                        new
+                        {
+                            Code = "GB",
+                            DefaultCurrencyCode = "GBP",
+                            Name = "{\"en\":\"United Kingdom\",\"ar\":\"\\u0627\\u0644\\u0645\\u0645\\u0644\\u0643\\u0629 \\u0627\\u0644\\u0645\\u062A\\u062D\\u062F\\u0629\"}"
+                        },
+                        new
+                        {
+                            Code = "DE",
+                            DefaultCurrencyCode = "EUR",
+                            Name = "{\"en\":\"Germany\",\"ar\":\"\\u0623\\u0644\\u0645\\u0627\\u0646\\u064A\\u0627\"}"
+                        },
+                        new
+                        {
+                            Code = "FR",
+                            DefaultCurrencyCode = "EUR",
+                            Name = "{\"en\":\"France\",\"ar\":\"\\u0641\\u0631\\u0646\\u0633\\u0627\"}"
+                        },
+                        new
+                        {
+                            Code = "CN",
+                            DefaultCurrencyCode = "CNY",
+                            Name = "{\"en\":\"China\",\"ar\":\"\\u0627\\u0644\\u0635\\u064A\\u0646\"}"
+                        },
+                        new
+                        {
+                            Code = "IN",
+                            DefaultCurrencyCode = "INR",
+                            Name = "{\"en\":\"India\",\"ar\":\"\\u0627\\u0644\\u0647\\u0646\\u062F\"}"
+                        },
+                        new
+                        {
+                            Code = "PK",
+                            DefaultCurrencyCode = "PKR",
+                            Name = "{\"en\":\"Pakistan\",\"ar\":\"\\u0628\\u0627\\u0643\\u0633\\u062A\\u0627\\u0646\"}"
+                        },
+                        new
+                        {
+                            Code = "TR",
+                            DefaultCurrencyCode = "TRY",
+                            Name = "{\"en\":\"T\\u00FCrkiye\",\"ar\":\"\\u062A\\u0631\\u0643\\u064A\\u0627\"}"
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Reference.Currency", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("char(3)")
+                        .IsFixedLength();
+
+                    b.Property<byte>("MinorUnits")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("Currencies", "ref", t =>
+                        {
+                            t.HasCheckConstraint("CK_Currencies_MinorUnits", "[MinorUnits] <= 4");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "SAR",
+                            MinorUnits = (byte)2,
+                            Name = "Saudi Riyal"
+                        },
+                        new
+                        {
+                            Code = "AED",
+                            MinorUnits = (byte)2,
+                            Name = "UAE Dirham"
+                        },
+                        new
+                        {
+                            Code = "KWD",
+                            MinorUnits = (byte)3,
+                            Name = "Kuwaiti Dinar"
+                        },
+                        new
+                        {
+                            Code = "BHD",
+                            MinorUnits = (byte)3,
+                            Name = "Bahraini Dinar"
+                        },
+                        new
+                        {
+                            Code = "QAR",
+                            MinorUnits = (byte)2,
+                            Name = "Qatari Riyal"
+                        },
+                        new
+                        {
+                            Code = "OMR",
+                            MinorUnits = (byte)3,
+                            Name = "Omani Rial"
+                        },
+                        new
+                        {
+                            Code = "EGP",
+                            MinorUnits = (byte)2,
+                            Name = "Egyptian Pound"
+                        },
+                        new
+                        {
+                            Code = "JOD",
+                            MinorUnits = (byte)3,
+                            Name = "Jordanian Dinar"
+                        },
+                        new
+                        {
+                            Code = "USD",
+                            MinorUnits = (byte)2,
+                            Name = "US Dollar"
+                        },
+                        new
+                        {
+                            Code = "EUR",
+                            MinorUnits = (byte)2,
+                            Name = "Euro"
+                        },
+                        new
+                        {
+                            Code = "GBP",
+                            MinorUnits = (byte)2,
+                            Name = "Pound Sterling"
+                        },
+                        new
+                        {
+                            Code = "CNY",
+                            MinorUnits = (byte)2,
+                            Name = "Yuan Renminbi"
+                        },
+                        new
+                        {
+                            Code = "INR",
+                            MinorUnits = (byte)2,
+                            Name = "Indian Rupee"
+                        },
+                        new
+                        {
+                            Code = "PKR",
+                            MinorUnits = (byte)2,
+                            Name = "Pakistan Rupee"
+                        },
+                        new
+                        {
+                            Code = "TRY",
+                            MinorUnits = (byte)2,
+                            Name = "Turkish Lira"
+                        },
+                        new
+                        {
+                            Code = "JPY",
+                            MinorUnits = (byte)0,
+                            Name = "Yen"
+                        },
+                        new
+                        {
+                            Code = "CHF",
+                            MinorUnits = (byte)2,
+                            Name = "Swiss Franc"
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Reference.Language", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<bool>("IsRtl")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("Languages", "ref");
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "en",
+                            IsRtl = false,
+                            Name = "English"
+                        },
+                        new
+                        {
+                            Code = "ar",
+                            IsRtl = true,
+                            Name = "العربية"
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Reference.SystemUnit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<byte>("Dimension")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SystemUnits_Code");
+
+                    b.ToTable("SystemUnits", "ref", t =>
+                        {
+                            t.HasCheckConstraint("CK_SystemUnits_Dimension", "[Dimension] IN (1, 2, 3, 4, 5)");
+
+                            t.HasCheckConstraint("CK_SystemUnits_Name_IsJson", "[Name] IS NULL OR ISJSON([Name]) = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0001-4c00-9000-000000000001"),
+                            Code = "PCS",
+                            Dimension = (byte)1,
+                            Name = "{\"en\":\"Piece\",\"ar\":\"\\u0642\\u0637\\u0639\\u0629\"}"
+                        },
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0002-4c00-9000-000000000002"),
+                            Code = "KG",
+                            Dimension = (byte)2,
+                            Name = "{\"en\":\"Kilogram\",\"ar\":\"\\u0643\\u064A\\u0644\\u0648\\u063A\\u0631\\u0627\\u0645\"}"
+                        },
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0003-4c00-9000-000000000003"),
+                            Code = "G",
+                            Dimension = (byte)2,
+                            Name = "{\"en\":\"Gram\",\"ar\":\"\\u063A\\u0631\\u0627\\u0645\"}"
+                        },
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0004-4c00-9000-000000000004"),
+                            Code = "L",
+                            Dimension = (byte)3,
+                            Name = "{\"en\":\"Litre\",\"ar\":\"\\u0644\\u062A\\u0631\"}"
+                        },
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0005-4c00-9000-000000000005"),
+                            Code = "ML",
+                            Dimension = (byte)3,
+                            Name = "{\"en\":\"Millilitre\",\"ar\":\"\\u0645\\u0644\\u064A\\u0644\\u062A\\u0631\"}"
+                        },
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0006-4c00-9000-000000000006"),
+                            Code = "M",
+                            Dimension = (byte)4,
+                            Name = "{\"en\":\"Metre\",\"ar\":\"\\u0645\\u062A\\u0631\"}"
+                        },
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0007-4c00-9000-000000000007"),
+                            Code = "CM",
+                            Dimension = (byte)4,
+                            Name = "{\"en\":\"Centimetre\",\"ar\":\"\\u0633\\u0646\\u062A\\u064A\\u0645\\u062A\\u0631\"}"
+                        },
+                        new
+                        {
+                            Id = new Guid("0d6f4a10-0008-4c00-9000-000000000008"),
+                            Code = "H",
+                            Dimension = (byte)5,
+                            Name = "{\"en\":\"Hour\",\"ar\":\"\\u0633\\u0627\\u0639\\u0629\"}"
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Identity.RefreshToken", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Identity.RefreshToken", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacedById")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Identity.UserAccount", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Reference.Language", null)
+                        .WithMany()
+                        .HasForeignKey("PreferredLanguage")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Identity.VerificationToken", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.IndustryTemplate", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Platform.Industry", null)
+                        .WithMany()
+                        .HasForeignKey("IndustryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.PermissionDefinition", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Platform.ModuleDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleCode")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.PlanFeature", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Platform.ModuleDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleCode")
+                        .HasPrincipalKey("Code")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Platform.SubscriptionPlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Platform.PlanLimit", b =>
                 {
                     b.HasOne("SmartProcure.Domain.Platform.SubscriptionPlan", null)
                         .WithMany()
                         .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.PlatformUser", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
@@ -289,6 +1077,35 @@ namespace SmartProcure.Persistence.Migrations.Platform
                     b.HasOne("SmartProcure.Domain.Platform.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Platform.Tenant", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Reference.Currency", null)
+                        .WithMany()
+                        .HasForeignKey("BaseCurrencyCode")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Reference.Language", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultLanguage")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SmartProcure.Domain.Platform.Industry", null)
+                        .WithMany()
+                        .HasForeignKey("IndustryId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Reference.Country", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Reference.Currency", null)
+                        .WithMany()
+                        .HasForeignKey("DefaultCurrencyCode")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
