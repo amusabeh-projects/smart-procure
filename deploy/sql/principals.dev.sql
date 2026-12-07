@@ -19,12 +19,18 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::supplier TO app_tenant;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::process TO app_tenant;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::procurement TO app_tenant;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::inventory TO app_tenant;
--- Add common as its migration lands.
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::common TO app_tenant;
 
 -- Append-only tables: the tenant principal may insert and read, never change or remove.
 DENY UPDATE, DELETE ON supplier.SupplierPriceHistory TO app_tenant;
 DENY UPDATE, DELETE ON procurement.ApprovalActions TO app_tenant;
 DENY UPDATE, DELETE ON inventory.InventoryTransactions TO app_tenant;
+DENY UPDATE, DELETE ON common.AuditLogs TO app_tenant;
+DENY UPDATE, DELETE ON common.BusinessEvents TO app_tenant;
+DENY UPDATE, DELETE ON common.DocumentSnapshots TO app_tenant;
+-- The outbox and job runs are not tenant-filtered: tenants may only add outbox messages.
+DENY SELECT, UPDATE, DELETE ON common.OutboxMessages TO app_tenant;
+DENY SELECT, INSERT, UPDATE, DELETE ON common.BackgroundJobRuns TO app_tenant;
 GO
 
 -- Platform API and jobs: platform + identity read/write; tenant schemas read-only (RLS bypass by user name).
@@ -36,5 +42,8 @@ GRANT SELECT ON SCHEMA::supplier TO app_platform;
 GRANT SELECT ON SCHEMA::process TO app_platform;
 GRANT SELECT ON SCHEMA::procurement TO app_platform;
 GRANT SELECT ON SCHEMA::inventory TO app_platform;
+GRANT SELECT ON SCHEMA::common TO app_platform;
+GRANT UPDATE ON common.OutboxMessages TO app_platform;
+GRANT INSERT, UPDATE ON common.BackgroundJobRuns TO app_platform;
 GRANT VIEW DEFINITION TO app_platform; -- lets the startup check read sys.security_predicates
 GO

@@ -23,6 +23,14 @@ INSERT INTO @tables ([Name]) VALUES
     (N'[catalog].[ProductUnitConversions]'),
     (N'[catalog].[Products]'),
     (N'[catalog].[UnitsOfMeasure]'),
+    (N'[common].[Attachments]'),
+    (N'[common].[AuditLogs]'),
+    (N'[common].[BusinessEvents]'),
+    (N'[common].[DocumentSnapshots]'),
+    (N'[common].[ExchangeRates]'),
+    (N'[common].[NotificationRules]'),
+    (N'[common].[NotificationTemplates]'),
+    (N'[common].[Notifications]'),
     (N'[inventory].[GoodsReceiptLines]'),
     (N'[inventory].[GoodsReceipts]'),
     (N'[inventory].[InventoryBalances]'),
@@ -105,6 +113,10 @@ GO
 IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[ProductCategories]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_CategoryId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_CategoryId_Tenant] FOREIGN KEY ([TenantId], [CategoryId]) REFERENCES [catalog].[ProductCategories] ([TenantId], [Id]);');
 GO
 IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_DefaultPurchaseUnitId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_DefaultPurchaseUnitId_Tenant] FOREIGN KEY ([TenantId], [DefaultPurchaseUnitId]) REFERENCES [catalog].[UnitsOfMeasure] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[common].[NotificationRules]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[NotificationTemplates]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_NotificationRules_TemplateId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[NotificationRules] ADD CONSTRAINT [FK_NotificationRules_TemplateId_Tenant] FOREIGN KEY ([TenantId], [TemplateId]) REFERENCES [common].[NotificationTemplates] ([TenantId], [Id]);');
+GO
+IF OBJECT_ID(N'[common].[Notifications]', N'U') IS NOT NULL AND OBJECT_ID(N'[org].[OrganizationUsers]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_Notifications_RecipientUserId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[Notifications] ADD CONSTRAINT [FK_Notifications_RecipientUserId_Tenant] FOREIGN KEY ([TenantId], [RecipientUserId]) REFERENCES [org].[OrganizationUsers] ([TenantId], [Id]);');
 GO
 IF OBJECT_ID(N'[inventory].[GoodsReceiptLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[GoodsReceipts]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceiptLines_GoodsReceiptId_Tenant]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceiptLines] ADD CONSTRAINT [FK_GoodsReceiptLines_GoodsReceiptId_Tenant] FOREIGN KEY ([TenantId], [GoodsReceiptId]) REFERENCES [inventory].[GoodsReceipts] ([TenantId], [Id]);');
 GO
@@ -291,6 +303,22 @@ GO
 IF OBJECT_ID(N'[catalog].[Products]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_Products_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[Products] ADD CONSTRAINT [FK_Products_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
 IF OBJECT_ID(N'[catalog].[UnitsOfMeasure]', N'U') IS NOT NULL AND OBJECT_ID(N'[catalog].[FK_UnitsOfMeasure_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [catalog].[UnitsOfMeasure] ADD CONSTRAINT [FK_UnitsOfMeasure_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[Attachments]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_Attachments_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[Attachments] ADD CONSTRAINT [FK_Attachments_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[AuditLogs]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_AuditLogs_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[AuditLogs] ADD CONSTRAINT [FK_AuditLogs_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[BusinessEvents]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_BusinessEvents_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[BusinessEvents] ADD CONSTRAINT [FK_BusinessEvents_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[DocumentSnapshots]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_DocumentSnapshots_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[DocumentSnapshots] ADD CONSTRAINT [FK_DocumentSnapshots_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[ExchangeRates]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_ExchangeRates_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[ExchangeRates] ADD CONSTRAINT [FK_ExchangeRates_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[NotificationRules]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_NotificationRules_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[NotificationRules] ADD CONSTRAINT [FK_NotificationRules_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[NotificationTemplates]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_NotificationTemplates_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[NotificationTemplates] ADD CONSTRAINT [FK_NotificationTemplates_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
+GO
+IF OBJECT_ID(N'[common].[Notifications]', N'U') IS NOT NULL AND OBJECT_ID(N'[common].[FK_Notifications_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [common].[Notifications] ADD CONSTRAINT [FK_Notifications_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO
 IF OBJECT_ID(N'[inventory].[GoodsReceiptLines]', N'U') IS NOT NULL AND OBJECT_ID(N'[inventory].[FK_GoodsReceiptLines_TenantId_Tenants]', N'F') IS NULL EXEC(N'ALTER TABLE [inventory].[GoodsReceiptLines] ADD CONSTRAINT [FK_GoodsReceiptLines_TenantId_Tenants] FOREIGN KEY ([TenantId]) REFERENCES [platform].[Tenants] ([Id]);');
 GO

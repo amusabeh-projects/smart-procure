@@ -36,6 +36,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public string AdminConnectionString { get; private set; } = "";
     public string TenantConnectionString { get; private set; } = "";
+    public string PlatformConnectionString { get; private set; } = "";
 
     public Guid AlphaId { get; } = SequentialGuid.NewGuid();
     public Guid BetaId { get; } = SequentialGuid.NewGuid();
@@ -82,6 +83,11 @@ public sealed class SqlServerFixture : IAsyncLifetime
             UserID = "app_tenant",
             Password = TenantPassword,
         }.ConnectionString;
+        PlatformConnectionString = new SqlConnectionStringBuilder(AdminConnectionString)
+        {
+            UserID = "app_platform",
+            Password = PlatformPassword,
+        }.ConnectionString;
 
         // Platform tables first (creates the database), then tenant tables, then RLS + FKs.
         await using (var platform = NewPlatformContext())
@@ -99,8 +105,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();
 
-    public PlatformDbContext NewPlatformContext() =>
-        new(new DbContextOptionsBuilder<PlatformDbContext>().UseSqlServer(AdminConnectionString).Options);
+    public PlatformDbContext NewPlatformContext(string? connectionString = null) =>
+        new(new DbContextOptionsBuilder<PlatformDbContext>().UseSqlServer(connectionString ?? AdminConnectionString).Options);
 
     /// <summary>An AppDbContext wired exactly like production: audit, write guard, session context.</summary>
     public AppDbContext NewAppContext(Guid? tenantId, string? connectionString = null, bool retryOnFailure = false)
@@ -115,6 +121,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
             })
             .AddInterceptors(
                 new AuditStampInterceptor(new TestUser(), new TestClock()),
+                new DomainEventsInterceptor(tenant, new TestUser()),
+                new AuditInterceptor(new TestUser(), new TestClock()),
                 new TenantWriteGuardInterceptor(tenant),
                 new TenantSessionContextInterceptor(tenant))
             .Options;
@@ -299,6 +307,12 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "DENY UPDATE, DELETE ON procurement.ApprovalActions TO app_tenant;", // append-only
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::inventory TO app_tenant;",
             "DENY UPDATE, DELETE ON inventory.InventoryTransactions TO app_tenant;", // append-only
+            "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::common TO app_tenant;",
+            "DENY UPDATE, DELETE ON common.AuditLogs TO app_tenant;", // append-only
+            "DENY UPDATE, DELETE ON common.BusinessEvents TO app_tenant;", // append-only
+            "DENY UPDATE, DELETE ON common.DocumentSnapshots TO app_tenant;", // append-only
+            "DENY SELECT, UPDATE, DELETE ON common.OutboxMessages TO app_tenant;", // insert only
+            "DENY SELECT, INSERT, UPDATE, DELETE ON common.BackgroundJobRuns TO app_tenant;",
             "CREATE USER app_platform FOR LOGIN app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::platform TO app_platform;",
             "GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::[identity] TO app_platform;",
@@ -308,6 +322,9 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "GRANT SELECT ON SCHEMA::process TO app_platform;",
             "GRANT SELECT ON SCHEMA::procurement TO app_platform;",
             "GRANT SELECT ON SCHEMA::inventory TO app_platform;",
+            "GRANT SELECT ON SCHEMA::common TO app_platform;",
+            "GRANT UPDATE ON common.OutboxMessages TO app_platform;",
+            "GRANT INSERT, UPDATE ON common.BackgroundJobRuns TO app_platform;",
         ]);
     }
 

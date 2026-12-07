@@ -299,6 +299,7 @@ public sealed class SupplierProduct : AggregateRoot
 }
 
 /// <summary>Append-only price record. Never updated or deleted (app_tenant is denied UPDATE/DELETE).</summary>
+[NotAudited] // append-only price history
 public sealed class SupplierPriceHistoryEntry : TenantEntity
 {
     private SupplierPriceHistoryEntry() { }

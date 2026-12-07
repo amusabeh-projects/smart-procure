@@ -7,7 +7,7 @@ namespace SmartProcure.Persistence.Interceptors;
 
 /// <summary>
 /// Stamps Created/Modified columns and turns deletes of soft-deletable master data into updates.
-/// Runs before the tenant write guard. (Full field-level AuditLogs arrive with the common schema.)
+/// Runs before the tenant write guard. Field-level AuditLogs are written by AuditInterceptor.
 /// </summary>
 public sealed class AuditStampInterceptor(ICurrentUser currentUser, IClock clock) : SaveChangesInterceptor
 {
