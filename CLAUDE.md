@@ -55,6 +55,7 @@ declared with `ToTable(..., t => t.HasTrigger("Name"))`, or EF Core's OUTPUT cla
 
 ## Adding a migration
 `./scripts/add-migration.sh App_00NN_Name` (tenant tables) or `./scripts/add-migration.sh Platform_00NN_Name --platform`.
+On Windows: `.\scripts\add-migration.ps1 App_00NN_Name` (add `-Platform` for platform tables) and `.\scripts\migrate.ps1`.
 For tenant tables it wraps Up with `ApplyTenantSecurity()` and drops the RLS policy first in Down (the policy is
 schema-bound). Append-only tables also need a `DENY UPDATE, DELETE ... TO app_tenant` line in
 `deploy/sql/principals.dev.sql` and in the isolation fixture.
