@@ -122,7 +122,12 @@ public sealed class InventoryPostingService(AppDbContext db, ITenantContext tena
             .Where(s => s.Key == AllowNegativeStockSetting)
             .Select(s => s.ValueJson)
             .FirstOrDefaultAsync(ct);
-        return string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+        if (value is null) return false;
+        // Settings hold JSON objects: {"value": true}.
+        using var json = System.Text.Json.JsonDocument.Parse(value);
+        return json.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+            && json.RootElement.TryGetProperty("value", out var flag)
+            && flag.ValueKind == System.Text.Json.JsonValueKind.True;
     }
 
     private async Task<IReadOnlyList<StockMovement>> PrepareGoodsReceiptAsync(Guid goodsReceiptId, string number, CancellationToken ct)

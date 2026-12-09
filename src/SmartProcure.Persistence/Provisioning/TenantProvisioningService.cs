@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -133,7 +134,9 @@ public sealed partial class TenantProvisioningService(PlatformDbContext platform
             db.Organizations.Add(new Organization(TranslatedText.Of(r.DefaultLanguage, r.OrganizationName.Trim()), r.CountryCode, r.BaseCurrencyCode));
             foreach (var (key, value) in t.Settings)
             {
-                db.OrganizationSettings.Add(new OrganizationSetting(key, value.GetRawText()));
+                // The column must hold a JSON object or array (ISJSON), so plain values are stored as {"value": …}.
+                var json = value.ValueKind is JsonValueKind.Object or JsonValueKind.Array ? value.GetRawText() : $$"""{"value":{{value.GetRawText()}}}""";
+                db.OrganizationSettings.Add(new OrganizationSetting(key, json));
             }
             foreach (var module in PlatformCatalog.AllModules.Where(m => m.Code != PlatformCatalog.Modules.Platform))
             {

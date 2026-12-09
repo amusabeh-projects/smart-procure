@@ -47,7 +47,8 @@ After each schema: regenerate the security script, add a migration, extend the i
   It locks balance rows (UPDLOCK, HOLDLOCK) in a fixed order, is idempotent per (SourceType, SourceLineId, Type),
   and runs inside the execution strategy, so call it with no pending changes on the context.
 - `InventoryTransactions` is append-only (DENY UPDATE, DELETE to app_tenant). Corrections are new movements.
-- Negative stock is allowed only when the `inventory.allowNegativeStock` organization setting is `true`.
+- Negative stock is allowed only when the `inventory.allowNegativeStock` organization setting is `{"value": true}`.
+  Organization settings are always JSON objects (ISJSON check); plain values are wrapped as `{"value": …}`.
 
 ## Platform catalog and reference data
 - Modules, permissions (`Module.Resource.Action`), plans and industries live in `PlatformCatalog` constants. `PlatformCatalogSeeder`
