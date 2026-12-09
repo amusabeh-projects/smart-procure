@@ -617,10 +617,21 @@ public sealed class DocumentTemplate : AuditableTenantEntity, ISoftDeletable
     public void ClearDefault() => IsDefault = false;
 }
 
+/// <summary>Standard sequence keys created for every tenant at provisioning.</summary>
+public static class DocumentNumberKeys
+{
+    public const string Request = "REQ";
+    public const string PurchaseOrder = "PO";
+    public const string GoodsReceipt = "GRN";
+    public const string StockTransfer = "TRF";
+    public const string StockAdjustment = "ADJ";
+    public const string StockCount = "CNT";
+}
+
 /// <summary>
 /// Number series for one document type (and optionally one branch), e.g. PO-2026-00042.
-/// Numbers are unique and never reused; gaps are allowed (Phase 1 decision). The numbering service
-/// (Phase 2 step 7) takes the next value with UPDLOCK in its own short transaction.
+/// Numbers are unique and never reused; gaps are allowed (Phase 1 decision). IDocumentNumberService
+/// takes the next value with UPDLOCK in its own short transaction.
 /// </summary>
 public sealed class DocumentSequence : AuditableTenantEntity
 {
