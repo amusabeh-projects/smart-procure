@@ -22,10 +22,37 @@ namespace SmartProcure.Persistence.Migrations.Platform
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SmartProcure.Domain.Identity.MfaRecoveryCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("binary(32)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserAccountId", "CodeHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MfaRecoveryCodes_UserAccountId_CodeHash");
+
+                    b.ToTable("MfaRecoveryCodes", "identity");
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Identity.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AbsoluteExpiresAt")
+                        .HasColumnType("datetime2(3)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(3)");
@@ -35,6 +62,14 @@ namespace SmartProcure.Persistence.Migrations.Platform
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(45)");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("datetime2(3)");
 
                     b.Property<Guid?>("ReplacedById")
                         .HasColumnType("uniqueidentifier");
@@ -52,6 +87,11 @@ namespace SmartProcure.Persistence.Migrations.Platform
                     b.Property<Guid>("UserAccountId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(300)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(300)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ReplacedById");
@@ -67,7 +107,65 @@ namespace SmartProcure.Persistence.Migrations.Platform
 
                     b.ToTable("RefreshTokens", "identity", t =>
                         {
+                            t.HasCheckConstraint("CK_RefreshTokens_Absolute", "[ExpiresAt] <= [AbsoluteExpiresAt]");
+
                             t.HasCheckConstraint("CK_RefreshTokens_Expiry", "[ExpiresAt] > [CreatedAt]");
+                        });
+                });
+
+            modelBuilder.Entity("SmartProcure.Domain.Identity.SignInEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte?>("FailureReason")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(45)");
+
+                    b.Property<bool>("MfaUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(300)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurredAt")
+                        .HasDatabaseName("IX_SignInEvents_OccurredAt");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("UserAccountId", "OccurredAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SignInEvents_UserAccountId_OccurredAt");
+
+                    b.ToTable("SignInEvents", "identity", t =>
+                        {
+                            t.HasCheckConstraint("CK_SignInEvents_FailureReason", "([Succeeded] = 1 AND [FailureReason] IS NULL) OR ([Succeeded] = 0 AND [FailureReason] BETWEEN 1 AND 7)");
                         });
                 });
 
@@ -135,6 +233,9 @@ namespace SmartProcure.Persistence.Migrations.Platform
                     b.Property<int>("FailedCount")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("LastSignInAt")
+                        .HasColumnType("datetime2(3)");
+
                     b.Property<DateTime?>("LockoutEndsAt")
                         .HasColumnType("datetime2(3)");
 
@@ -153,7 +254,6 @@ namespace SmartProcure.Persistence.Migrations.Platform
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .IsUnicode(false)
                         .HasColumnType("varchar(500)");
@@ -201,6 +301,9 @@ namespace SmartProcure.Persistence.Migrations.Platform
                     b.Property<byte>("Purpose")
                         .HasColumnType("tinyint");
 
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte[]>("TokenHash")
                         .IsRequired()
                         .HasColumnType("binary(32)");
@@ -212,6 +315,8 @@ namespace SmartProcure.Persistence.Migrations.Platform
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()
@@ -976,6 +1081,15 @@ namespace SmartProcure.Persistence.Migrations.Platform
                         });
                 });
 
+            modelBuilder.Entity("SmartProcure.Domain.Identity.MfaRecoveryCode", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Identity.RefreshToken", b =>
                 {
                     b.HasOne("SmartProcure.Domain.Identity.RefreshToken", null)
@@ -995,6 +1109,19 @@ namespace SmartProcure.Persistence.Migrations.Platform
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SmartProcure.Domain.Identity.SignInEvent", b =>
+                {
+                    b.HasOne("SmartProcure.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SmartProcure.Domain.Identity.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
             modelBuilder.Entity("SmartProcure.Domain.Identity.UserAccount", b =>
                 {
                     b.HasOne("SmartProcure.Domain.Reference.Language", null)
@@ -1006,6 +1133,11 @@ namespace SmartProcure.Persistence.Migrations.Platform
 
             modelBuilder.Entity("SmartProcure.Domain.Identity.VerificationToken", b =>
                 {
+                    b.HasOne("SmartProcure.Domain.Platform.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("SmartProcure.Domain.Identity.UserAccount", null)
                         .WithMany()
                         .HasForeignKey("UserAccountId")
