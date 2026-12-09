@@ -110,7 +110,7 @@ public sealed class PlatformCatalogSeeder(PlatformDbContext db)
         return added;
     }
 
-    internal static IEnumerable<(string Industry, int Version, string Json)> EmbeddedTemplates()
+    public static IEnumerable<(string Industry, int Version, string Json)> EmbeddedTemplates()
     {
         var assembly = typeof(PlatformCatalogSeeder).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("templates/", StringComparison.Ordinal)).Order())
