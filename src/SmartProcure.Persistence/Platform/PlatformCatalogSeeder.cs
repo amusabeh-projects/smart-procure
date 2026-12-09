@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SmartProcure.Domain.Platform;
+using SmartProcure.Persistence.Provisioning;
 using static SmartProcure.Domain.Platform.PlatformCatalog;
 
 namespace SmartProcure.Persistence.Platform;
@@ -11,9 +12,9 @@ namespace SmartProcure.Persistence.Platform;
 /// </summary>
 public sealed class PlatformCatalogSeeder(PlatformDbContext db)
 {
-    public sealed record SeedResult(int Modules, int Permissions, int Plans, int Limits, int Features, int Industries)
+    public sealed record SeedResult(int Modules, int Permissions, int Plans, int Limits, int Features, int Industries, int Templates)
     {
-        public int Total => Modules + Permissions + Plans + Limits + Features + Industries;
+        public int Total => Modules + Permissions + Plans + Limits + Features + Industries + Templates;
     }
 
     public async Task<SeedResult> SeedAsync(CancellationToken ct = default)
@@ -76,7 +77,50 @@ public sealed class PlatformCatalogSeeder(PlatformDbContext db)
             }
         }
 
+        await db.SaveChangesAsync(ct); // industries must exist before their templates
+
+        var addedTemplates = await PublishTemplatesAsync(ct);
+        return new SeedResult(addedModules, addedPermissions, addedPlans, addedLimits, addedFeatures, addedIndustries, addedTemplates);
+    }
+
+    /// <summary>Embedded templates/&lt;Industry&gt;.v&lt;Version&gt;.json files, published once each; a published version is never changed.</summary>
+    private async Task<int> PublishTemplatesAsync(CancellationToken ct)
+    {
+        var industries = await db.Industries.ToDictionaryAsync(i => i.Code, i => i.Id, StringComparer.OrdinalIgnoreCase, ct);
+        var existing = (await db.IndustryTemplates.Select(t => new { t.IndustryId, t.Version }).ToListAsync(ct))
+            .Select(t => (t.IndustryId, t.Version)).ToHashSet();
+        var added = 0;
+        foreach (var (industryCode, version, json) in EmbeddedTemplates())
+        {
+            if (!industries.TryGetValue(industryCode, out var industryId))
+            {
+                throw new InvalidOperationException($"Template for unknown industry '{industryCode}'.");
+            }
+            if (existing.Contains((industryId, version)))
+            {
+                continue;
+            }
+            TemplatePayload.Parse(json).Validate(); // a broken template fails the deployment, not a customer's sign-up
+            var template = new IndustryTemplate(industryId, version, json);
+            template.Publish(DateTime.UtcNow);
+            db.IndustryTemplates.Add(template);
+            added++;
+        }
         await db.SaveChangesAsync(ct);
-        return new SeedResult(addedModules, addedPermissions, addedPlans, addedLimits, addedFeatures, addedIndustries);
+        return added;
+    }
+
+    public static IEnumerable<(string Industry, int Version, string Json)> EmbeddedTemplates()
+    {
+        var assembly = typeof(PlatformCatalogSeeder).Assembly;
+        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("templates/", StringComparison.Ordinal)).Order())
+        {
+            // templates/Restaurant.v1.json
+            var file = name["templates/".Length..^".json".Length];
+            var dot = file.LastIndexOf(".v", StringComparison.Ordinal);
+            var version = int.Parse(file[(dot + 2)..], System.Globalization.CultureInfo.InvariantCulture);
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+            yield return (file[..dot], version, reader.ReadToEnd());
+        }
     }
 }

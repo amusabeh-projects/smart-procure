@@ -617,10 +617,21 @@ public sealed class DocumentTemplate : AuditableTenantEntity, ISoftDeletable
     public void ClearDefault() => IsDefault = false;
 }
 
+/// <summary>Standard sequence keys created for every tenant at provisioning.</summary>
+public static class DocumentNumberKeys
+{
+    public const string Request = "REQ";
+    public const string PurchaseOrder = "PO";
+    public const string GoodsReceipt = "GRN";
+    public const string StockTransfer = "TRF";
+    public const string StockAdjustment = "ADJ";
+    public const string StockCount = "CNT";
+}
+
 /// <summary>
 /// Number series for one document type (and optionally one branch), e.g. PO-2026-00042.
-/// Numbers are unique and never reused; gaps are allowed (Phase 1 decision). The numbering service
-/// (Phase 2 step 7) takes the next value with UPDLOCK in its own short transaction.
+/// Numbers are unique and never reused; gaps are allowed (Phase 1 decision). IDocumentNumberService
+/// takes the next value with UPDLOCK in its own short transaction.
 /// </summary>
 public sealed class DocumentSequence : AuditableTenantEntity
 {
@@ -665,10 +676,13 @@ public sealed class DocumentSequence : AuditableTenantEntity
         policy == SequenceResetPolicy.Yearly ? date.Year : 0;
 
     /// <summary>Formats a number taken from this sequence, e.g. Format(42, 2026-03-01) = "PO-2026-00042".</summary>
-    public string Format(long value, DateOnly date)
+    public string Format(long value, DateOnly date) => FormatNumber(Prefix, Pattern, value, date);
+
+    /// <summary>The same formatting for a prefix and pattern read straight from the database by the numbering service.</summary>
+    public static string FormatNumber(string prefix, string pattern, long value, DateOnly date)
     {
-        var text = new StringBuilder(Pattern)
-            .Replace("{PREFIX}", Prefix)
+        var text = new StringBuilder(pattern)
+            .Replace("{PREFIX}", prefix)
             .Replace("{YYYY}", date.Year.ToString("0000", CultureInfo.InvariantCulture))
             .Replace("{YY}", (date.Year % 100).ToString("00", CultureInfo.InvariantCulture))
             .Replace("{MM}", date.Month.ToString("00", CultureInfo.InvariantCulture))
