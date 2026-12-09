@@ -121,7 +121,7 @@ public class SignInRulesTests
         Assert.Equal(Now.AddDays(90), first.AbsoluteExpiresAt);
 
         var late = first.Rotate(TokenHash.Of("b"), Now.AddDays(13), Now.AddDays(27));
-        var last = late.Rotate(TokenHash.Of("c"), Now.AddDays(85), Now.AddDays(99));
+        var last = late.Rotate(TokenHash.Of("c"), Now.AddDays(26), Now.AddDays(120)); // asks past day 90
         Assert.Equal(Now.AddDays(90), last.ExpiresAt); // capped
         Assert.Equal(first.FamilyId, last.FamilyId);
     }
