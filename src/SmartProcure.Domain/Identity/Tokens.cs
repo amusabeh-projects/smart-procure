@@ -26,13 +26,18 @@ public static class TokenHash
 
 /// <summary>
 /// One refresh token in a rotation family. Each use replaces it with a new token in the same family; using a
-/// token that was already replaced means it was stolen, and the whole family is revoked (the auth phase does that).
+/// token that was already replaced means it was copied, and the whole family is revoked.
+/// A family never outlives <see cref="AbsoluteExpiresAt"/> (90 days), however often it is renewed.
 /// </summary>
 public sealed class RefreshToken : Entity
 {
+    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(14);
+    public static readonly TimeSpan AbsoluteLifetime = TimeSpan.FromDays(90);
+
     private RefreshToken() { }
 
-    public RefreshToken(Guid userAccountId, Guid? tenantId, Guid familyId, byte[] tokenHash, DateTime createdAt, DateTime expiresAt)
+    public RefreshToken(Guid userAccountId, Guid? tenantId, Guid familyId, byte[] tokenHash, DateTime createdAt, DateTime expiresAt,
+        DateTime? absoluteExpiresAt = null, string? ipAddress = null, string? userAgent = null)
     {
         if (expiresAt <= createdAt)
         {
@@ -43,8 +48,15 @@ public sealed class RefreshToken : Entity
         FamilyId = familyId;
         TokenHash = Identity.TokenHash.Check(tokenHash);
         CreatedAt = createdAt;
-        ExpiresAt = expiresAt;
+        AbsoluteExpiresAt = absoluteExpiresAt ?? createdAt + AbsoluteLifetime;
+        ExpiresAt = expiresAt < AbsoluteExpiresAt ? expiresAt : AbsoluteExpiresAt;
+        IpAddress = Clip(ipAddress, 45);
+        UserAgent = Clip(userAgent, 300);
     }
+
+    /// <summary>Starts a new session (a new family).</summary>
+    public static RefreshToken StartFamily(Guid userAccountId, Guid? tenantId, byte[] tokenHash, DateTime now, string? ipAddress, string? userAgent) =>
+        new(userAccountId, tenantId, Guid.NewGuid(), tokenHash, now, now + Lifetime, now + AbsoluteLifetime, ipAddress, userAgent);
 
     public Guid UserAccountId { get; private set; }
 
@@ -55,25 +67,34 @@ public sealed class RefreshToken : Entity
     public byte[] TokenHash { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
+    public DateTime AbsoluteExpiresAt { get; private set; }
+    public DateTime? LastUsedAt { get; private set; }
+    public string? IpAddress { get; private set; }
+    public string? UserAgent { get; private set; }
     public DateTime? RevokedAt { get; private set; }
     public Guid? ReplacedById { get; private set; }
 
     public bool IsActive(DateTime now) => RevokedAt is null && now < ExpiresAt;
 
-    /// <summary>Replaces this token with its successor (same family) and returns the successor.</summary>
-    public RefreshToken Rotate(byte[] newTokenHash, DateTime now, DateTime newExpiresAt)
+    /// <summary>Replaces this token with its successor (same family, same absolute end) and returns the successor.</summary>
+    public RefreshToken Rotate(byte[] newTokenHash, DateTime now, DateTime newExpiresAt, string? ipAddress = null, string? userAgent = null)
     {
         if (!IsActive(now))
         {
             throw new DomainException("refresh-token.inactive", "This token is expired, revoked or already used.");
         }
-        var next = new RefreshToken(UserAccountId, TenantId, FamilyId, newTokenHash, now, newExpiresAt);
+        var next = new RefreshToken(UserAccountId, TenantId, FamilyId, newTokenHash, now, newExpiresAt, AbsoluteExpiresAt,
+            ipAddress ?? IpAddress, userAgent ?? UserAgent);
         RevokedAt = now;
         ReplacedById = next.Id;
+        LastUsedAt = now;
         return next;
     }
 
     public void Revoke(DateTime now) => RevokedAt ??= now;
+
+    private static string? Clip(string? value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Length <= max ? value : value[..max];
 }
 
 public enum VerificationPurpose : byte
@@ -88,8 +109,10 @@ public sealed class VerificationToken : Entity
 {
     private VerificationToken() { }
 
-    public VerificationToken(Guid userAccountId, VerificationPurpose purpose, byte[] tokenHash, DateTime createdAt, DateTime expiresAt)
+    /// <param name="tenantId">Set for invitations: the organization the person is invited to.</param>
+    public VerificationToken(Guid userAccountId, VerificationPurpose purpose, byte[] tokenHash, DateTime createdAt, DateTime expiresAt, Guid? tenantId = null)
     {
+        TenantId = tenantId;
         if (expiresAt <= createdAt)
         {
             throw new DomainException("verification-token.expiry", "A token must expire after it is created.");
@@ -102,6 +125,7 @@ public sealed class VerificationToken : Entity
     }
 
     public Guid UserAccountId { get; private set; }
+    public Guid? TenantId { get; private set; }
     public VerificationPurpose Purpose { get; private set; }
     public byte[] TokenHash { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }

@@ -32,6 +32,8 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<VerificationToken> VerificationTokens => Set<VerificationToken>();
     public DbSet<SupplierAccount> SupplierAccounts => Set<SupplierAccount>();
+    public DbSet<MfaRecoveryCode> MfaRecoveryCodes => Set<MfaRecoveryCode>();
+    public DbSet<SignInEvent> SignInEvents => Set<SignInEvent>();
     public DbSet<Currency> Currencies => Set<Currency>();
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<Language> Languages => Set<Language>();
@@ -58,6 +60,8 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         modelBuilder.Entity<RefreshToken>(ConfigureRefreshToken);
         modelBuilder.Entity<VerificationToken>(ConfigureVerificationToken);
         modelBuilder.Entity<SupplierAccount>(ConfigureSupplierAccount);
+        modelBuilder.Entity<MfaRecoveryCode>(ConfigureMfaRecoveryCode);
+        modelBuilder.Entity<SignInEvent>(ConfigureSignInEvent);
         modelBuilder.Entity<Currency>(ConfigureCurrency);
         modelBuilder.Entity<Country>(ConfigureCountry);
         modelBuilder.Entity<Language>(ConfigureLanguage);
@@ -212,7 +216,39 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserAccountId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<RefreshToken>().WithMany().HasForeignKey(x => x.ReplacedById).OnDelete(DeleteBehavior.NoAction);
-        b.ToTable(t => t.HasCheckConstraint("CK_RefreshTokens_Expiry", "[ExpiresAt] > [CreatedAt]"));
+        b.Property(x => x.IpAddress).HasMaxLength(45).IsUnicode(false);
+        b.Property(x => x.UserAgent).HasMaxLength(300);
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_RefreshTokens_Expiry", "[ExpiresAt] > [CreatedAt]");
+            t.HasCheckConstraint("CK_RefreshTokens_Absolute", "[ExpiresAt] <= [AbsoluteExpiresAt]");
+        });
+    }
+
+    private static void ConfigureMfaRecoveryCode(EntityTypeBuilder<MfaRecoveryCode> b)
+    {
+        b.ToTable("MfaRecoveryCodes", Schemas.Identity);
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.CodeHash).HasColumnType("binary(32)");
+        b.HasIndex(x => new { x.UserAccountId, x.CodeHash }).IsUnique().HasDatabaseName("UX_MfaRecoveryCodes_UserAccountId_CodeHash");
+        b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserAccountId).OnDelete(DeleteBehavior.NoAction);
+    }
+
+    private static void ConfigureSignInEvent(EntityTypeBuilder<SignInEvent> b)
+    {
+        b.ToTable("SignInEvents", Schemas.Identity);
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Id).ValueGeneratedNever();
+        b.Property(x => x.NormalizedEmail).HasMaxLength(256);
+        b.Property(x => x.IpAddress).HasMaxLength(45).IsUnicode(false);
+        b.Property(x => x.UserAgent).HasMaxLength(300);
+        b.HasIndex(x => new { x.UserAccountId, x.OccurredAt }).IsDescending(false, true).HasDatabaseName("IX_SignInEvents_UserAccountId_OccurredAt");
+        b.HasIndex(x => x.OccurredAt).HasDatabaseName("IX_SignInEvents_OccurredAt"); // the 180-day clean-up
+        b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserAccountId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.NoAction);
+        b.ToTable(t => t.HasCheckConstraint("CK_SignInEvents_FailureReason",
+            "([Succeeded] = 1 AND [FailureReason] IS NULL) OR ([Succeeded] = 0 AND [FailureReason] BETWEEN 1 AND 7)"));
     }
 
     private static void ConfigureVerificationToken(EntityTypeBuilder<VerificationToken> b)
@@ -225,6 +261,7 @@ public sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> option
         b.HasIndex(x => new { x.UserAccountId, x.Purpose }).HasDatabaseName("IX_VerificationTokens_UserAccountId_Purpose");
         b.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UserAccountId).OnDelete(DeleteBehavior.NoAction);
         b.HasEnumCheck<VerificationToken, VerificationPurpose>("VerificationTokens", nameof(VerificationToken.Purpose));
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.NoAction);
         b.ToTable(t => t.HasCheckConstraint("CK_VerificationTokens_Expiry", "[ExpiresAt] > [CreatedAt]"));
     }
 

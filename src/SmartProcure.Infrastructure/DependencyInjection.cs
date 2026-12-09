@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
+using SmartProcure.Infrastructure.Identity;
 using SmartProcure.Infrastructure.Outbox;
 using SmartProcure.Infrastructure.Tenancy;
 
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
         services.AddScoped<ITenantContextSetter>(sp => sp.GetRequiredService<TenantContext>());
         services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<ITenantConnectionResolver, ConfigurationConnectionResolver>();
         services.AddHostedService<OutboxWorker>();
         return services;

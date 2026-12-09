@@ -9,6 +9,8 @@ public static class SmartProcureClaims
     public const string TenantId = "tid";
     public const string MembershipId = "mid";
     public const string PermissionsVersion = "pv";
+    public const string SessionId = "sid";
+    public const string AuthMethods = "amr";
 }
 
 /// <summary>

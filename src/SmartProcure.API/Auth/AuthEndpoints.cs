@@ -1,0 +1,108 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using SmartProcure.API.Tenancy;
+using SmartProcure.Application.Abstractions;
+
+namespace SmartProcure.API.Auth;
+
+/// <summary>Phase 3 step 1: sign-in, refresh, sign-out, sessions and organization switch (spec sections 1, 2 and 7).</summary>
+public static class AuthEndpoints
+{
+    public const string RefreshCookie = "__Host-sp_rt";
+    public const string SignInPolicy = "auth-sign-in";
+    public const string RefreshPolicy = "auth-refresh";
+
+    public sealed record SignInRequest(string Email, string Password);
+    public sealed record SwitchTenantRequest(Guid TenantId);
+    public sealed record TokenResponse(string AccessToken, DateTime ExpiresAt, Guid? TenantId);
+
+    public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
+    {
+        var auth = app.MapGroup("/api/v1/auth").WithTags("Auth");
+
+        auth.MapPost("/sign-in", async (SignInRequest request, IAuthService service, HttpContext http, CancellationToken ct) =>
+        {
+            var result = await service.SignInAsync(request.Email, request.Password, Client(http), ct);
+            return result.Status switch
+            {
+                SignInStatus.Succeeded => Tokens(http, result.Tokens!),
+                SignInStatus.LockedOut => Problem(StatusCodes.Status423Locked, "auth.locked", "Too many attempts. Try again in 15 minutes."),
+                SignInStatus.EmailUnconfirmed => Problem(StatusCodes.Status403Forbidden, "auth.email_unconfirmed", "Confirm your email first."),
+                SignInStatus.MfaRequired => Problem(StatusCodes.Status403Forbidden, "auth.mfa_required", "Enter your authentication code."),
+                _ => Problem(StatusCodes.Status401Unauthorized, "auth.invalid_credentials", "The email or password is incorrect."),
+            };
+        }).AllowAnonymous().RequireRateLimiting(SignInPolicy);
+
+        auth.MapPost("/refresh", async (IAuthService service, HttpContext http, CancellationToken ct) =>
+        {
+            if (!FromApp(http)) return Problem(StatusCodes.Status400BadRequest, "auth.csrf", "Missing X-Requested-With header.");
+            var result = await service.RefreshAsync(http.Request.Cookies[RefreshCookie] ?? "", Client(http), ct);
+            switch (result.Status)
+            {
+                case RefreshStatus.Succeeded:
+                    return Tokens(http, result.Tokens!);
+                case RefreshStatus.InProgress:
+                    return Problem(StatusCodes.Status409Conflict, "auth.refresh_in_progress", "Another request is refreshing this session. Retry shortly.");
+                default:
+                    ClearCookie(http);
+                    return Problem(StatusCodes.Status401Unauthorized, "auth.session_expired", "Your session has ended. Sign in again.");
+            }
+        }).AllowAnonymous().RequireRateLimiting(RefreshPolicy);
+
+        auth.MapPost("/sign-out", async (IAuthService service, HttpContext http, CancellationToken ct) =>
+        {
+            if (!FromApp(http)) return Problem(StatusCodes.Status400BadRequest, "auth.csrf", "Missing X-Requested-With header.");
+            await service.SignOutAsync(http.Request.Cookies[RefreshCookie], ct);
+            ClearCookie(http);
+            return Results.NoContent();
+        }).AllowAnonymous();
+
+        auth.MapGet("/sessions", async (IAuthService service, ClaimsPrincipal user, CancellationToken ct) =>
+            Results.Ok(await service.ListSessionsAsync(UserId(user), SessionId(user), ct))).RequireAuthorization();
+
+        auth.MapDelete("/sessions/{sessionId:guid}", async (Guid sessionId, IAuthService service, ClaimsPrincipal user, CancellationToken ct) =>
+            await service.RevokeSessionAsync(UserId(user), sessionId, ct) ? Results.NoContent() : Results.NotFound()).RequireAuthorization();
+
+        auth.MapPost("/switch-tenant", async (SwitchTenantRequest request, IAuthService service, ClaimsPrincipal user, HttpContext http, CancellationToken ct) =>
+        {
+            var mfaUsed = user.FindAll(SmartProcureClaims.AuthMethods).Any(c => c.Value == "mfa");
+            var tokens = await service.SwitchTenantAsync(UserId(user), SessionId(user) ?? Guid.Empty, request.TenantId, mfaUsed, Client(http), ct);
+            return tokens is null
+                ? Problem(StatusCodes.Status403Forbidden, "auth.no_membership", "You are not an active member of that organization.")
+                : Tokens(http, tokens);
+        }).RequireAuthorization();
+
+        return app;
+    }
+
+    private static IResult Tokens(HttpContext http, SessionTokens tokens)
+    {
+        http.Response.Cookies.Append(RefreshCookie, tokens.RefreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Path = "/",
+            Expires = tokens.RefreshTokenExpiresAt,
+            IsEssential = true,
+        });
+        http.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new TokenResponse(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.TenantId));
+    }
+
+    private static void ClearCookie(HttpContext http) =>
+        http.Response.Cookies.Delete(RefreshCookie, new CookieOptions { HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/" });
+
+    /// <summary>The cookie endpoints also require this header, which a cross-site form cannot send.</summary>
+    private static bool FromApp(HttpContext http) => http.Request.Headers.ContainsKey("X-Requested-With");
+
+    private static ClientInfo Client(HttpContext http) =>
+        new(http.Connection.RemoteIpAddress?.ToString(), http.Request.Headers.UserAgent.ToString());
+
+    private static Guid UserId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue("sub")!);
+
+    private static Guid? SessionId(ClaimsPrincipal user) => Guid.TryParse(user.FindFirstValue(SmartProcureClaims.SessionId), out var sid) ? sid : null;
+
+    private static IResult Problem(int status, string code, string title) =>
+        Results.Problem(new ProblemDetails { Status = status, Title = title, Extensions = { ["code"] = code } });
+}
