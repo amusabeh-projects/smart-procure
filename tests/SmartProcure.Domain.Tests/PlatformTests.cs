@@ -91,3 +91,42 @@ public class DocumentNumberFormatTests
     public void Numbers_follow_the_pattern(string pattern, long value, string expected) =>
         Assert.Equal(expected, SmartProcure.Domain.Processes.DocumentSequence.FormatNumber("PO", pattern, value, new DateOnly(2026, 3, 1)));
 }
+
+public class SignInRulesTests
+{
+    private static readonly DateTime Now = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Five_failures_lock_for_fifteen_minutes_and_a_sign_in_clears_the_count()
+    {
+        var account = new UserAccount("a@example.com", "hash", "en");
+        for (var i = 0; i < 4; i++) account.RecordFailedSignIn(Now);
+        Assert.False(account.IsLockedOut(Now));
+
+        account.RecordFailedSignIn(Now);
+        Assert.True(account.IsLockedOut(Now.AddMinutes(14)));
+        Assert.False(account.IsLockedOut(Now.AddMinutes(15)));
+
+        account.RecordFailedSignIn(Now.AddMinutes(20));
+        account.RecordSignIn(Now.AddMinutes(21));
+        Assert.Equal(0, account.FailedCount);
+        Assert.Equal(Now.AddMinutes(21), account.LastSignInAt);
+    }
+
+    [Fact]
+    public void A_session_never_outlives_its_absolute_limit()
+    {
+        var first = RefreshToken.StartFamily(Guid.NewGuid(), null, TokenHash.Of("a"), Now, "10.0.0.1", "test");
+        Assert.Equal(Now.AddDays(14), first.ExpiresAt);
+        Assert.Equal(Now.AddDays(90), first.AbsoluteExpiresAt);
+
+        var late = first.Rotate(TokenHash.Of("b"), Now.AddDays(13), Now.AddDays(27));
+        var last = late.Rotate(TokenHash.Of("c"), Now.AddDays(85), Now.AddDays(99));
+        Assert.Equal(Now.AddDays(90), last.ExpiresAt); // capped
+        Assert.Equal(first.FamilyId, last.FamilyId);
+    }
+
+    [Fact]
+    public void Invited_accounts_have_no_password_yet() =>
+        Assert.False(new UserAccount("invited@example.com", null, "ar").HasPassword);
+}

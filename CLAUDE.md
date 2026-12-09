@@ -4,7 +4,8 @@ Multi-tenant procurement and inventory SaaS. .NET 10, EF Core 10, SQL Server / A
 
 ## Specs (source of truth)
 - Phase 1 Architecture & Analysis v1.3 (approved): https://claude.ai/artifact/LrYAatVtdrCd62t13WizmH
-- Phase 2 Database Design & Multi-Tenancy: https://claude.ai/artifact/Xzw5KhUASpdfGbaQ8x9vrM
+- Phase 2 Database Design & Multi-Tenancy (done): https://claude.ai/artifact/Xzw5KhUASpdfGbaQ8x9vrM
+- Phase 3 Authentication, Registration & Onboarding (approved 2026-12-09, defaults for all open decisions): https://claude.ai/artifact/Vinpf9UQxdWJ6ifKDeKHLk
 Follow them. Ask before deviating, and update the spec when a decision changes.
 
 ## Non-negotiable tenancy rules
@@ -39,7 +40,17 @@ Next, in order (spec section 4 has every column, key and index):
 6. ~~Remaining platform/identity/ref tables (PlanFeatures, Industries, IndustryTemplates, ModuleDefinitions, PermissionDefinitions, PlatformUsers, RefreshTokens, VerificationTokens, SupplierAccounts, ref.*).~~ Done; migration `Platform_0002_Catalog` (`-Platform`).
 7. ~~Document numbering service (spec 5.1), TenantProvisioningService + Restaurant template (spec 7.3).~~ Done; no new tables.
 
-Phase 2 is complete. Phase 3 (authentication, registration and onboarding) needs its own approved spec first.
+Phase 2 is complete.
+
+## Phase 3 status (spec section 12, one PR per step)
+1. Sign-in core — in progress: `Platform_0003_Auth` migration, sign-in, refresh rotation, sign-out, sessions, organization switch, lockout, rate limits, `SignInEvents`.
+2. MFA · 3. Email · 4. Registration · 5. Authorization · 6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
+
+## Auth rules
+- `IAuthService` (Persistence/Identity) is platform code on PlatformDbContext; the API owns token signing (`JwtAccessTokenIssuer`).
+- Access token 15 min (`sub`, `tid`, `mid`, `pv`, `sid`, `amr`); refresh token only in the `__Host-sp_rt` HttpOnly cookie, rotated on
+  every use, reuse revokes the family (`Auth:RefreshReuseGraceSeconds`, default 30, covers two tabs). Cookie endpoints require `X-Requested-With`.
+- Sign-in answers never reveal whether an email exists. API tests live in `tests/SmartProcure.Isolation.Tests/Api` (`ApiFactory`).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
 
 ## Stock rules

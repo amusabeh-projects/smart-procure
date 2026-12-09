@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
+using SmartProcure.Persistence.Identity;
 using SmartProcure.Persistence.Interceptors;
 using SmartProcure.Persistence.Inventory;
 using SmartProcure.Persistence.Outbox;
@@ -61,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<PlatformCatalogSeeder>();
         services.AddScoped<IDocumentNumberService, DocumentNumberService>();
         services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
+        services.AddScoped<IAuthService, AuthService>();
         return services;
     }
 }

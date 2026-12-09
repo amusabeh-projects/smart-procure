@@ -5,12 +5,16 @@ namespace SmartProcure.Domain.Identity;
 /// <summary>A person's login, global across tenants. Tenant access comes from OrganizationUser memberships.</summary>
 public sealed class UserAccount : Entity
 {
+    public const int MaxFailedSignIns = 5;
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
     private UserAccount() { }
 
-    public UserAccount(string email, string passwordHash, string preferredLanguage)
+    /// <param name="passwordHash">Null for someone invited who has not chosen a password yet.</param>
+    public UserAccount(string email, string? passwordHash, string preferredLanguage)
     {
         Email = email.Trim();
-        NormalizedEmail = Email.ToUpperInvariant();
+        NormalizedEmail = Normalize(Email);
         PasswordHash = passwordHash;
         PreferredLanguage = preferredLanguage;
         SecurityStamp = Guid.NewGuid().ToString("N");
@@ -20,7 +24,7 @@ public sealed class UserAccount : Entity
     public string Email { get; private set; } = null!;
     public string NormalizedEmail { get; private set; } = null!;
     [AuditIgnore]
-    public string PasswordHash { get; private set; } = null!;
+    public string? PasswordHash { get; private set; }
     public bool EmailConfirmed { get; private set; }
     public bool MfaEnabled { get; private set; }
     [AuditIgnore]
@@ -31,7 +35,14 @@ public sealed class UserAccount : Entity
     [AuditIgnore]
     public string SecurityStamp { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
+    public DateTime? LastSignInAt { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
+
+    public static string Normalize(string email) => email.Trim().ToUpperInvariant();
+
+    public bool HasPassword => PasswordHash is not null;
+
+    public bool IsLockedOut(DateTime now) => LockoutEndsAt is { } ends && ends > now;
 
     public void ConfirmEmail() => EmailConfirmed = true;
 
@@ -39,5 +50,23 @@ public sealed class UserAccount : Entity
     {
         PasswordHash = newHash;
         SecurityStamp = Guid.NewGuid().ToString("N"); // invalidates refresh tokens
+    }
+
+    /// <summary>Counts a wrong password or code; the fifth in a row locks the account for 15 minutes.</summary>
+    public void RecordFailedSignIn(DateTime now)
+    {
+        FailedCount++;
+        if (FailedCount >= MaxFailedSignIns)
+        {
+            LockoutEndsAt = now + LockoutDuration;
+            FailedCount = 0;
+        }
+    }
+
+    public void RecordSignIn(DateTime now)
+    {
+        FailedCount = 0;
+        LockoutEndsAt = null;
+        LastSignInAt = now;
     }
 }

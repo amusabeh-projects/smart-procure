@@ -8,10 +8,12 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SmartProcure.Persistence\SmartProcure.Persistence.csproj" />
     <ProjectReference Include="..\..\src\SmartProcure.Infrastructure\SmartProcure.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\SmartProcure.API\SmartProcure.API.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

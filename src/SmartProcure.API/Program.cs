@@ -1,7 +1,9 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
+using SmartProcure.API.Auth;
 using SmartProcure.API.Endpoints;
 using SmartProcure.API.Errors;
 using SmartProcure.API.OpenApi;
@@ -48,12 +50,26 @@ builder.Services
             ValidateAudience = true,
             ValidAudience = jwt["Audience"],
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)) { KeyId = JwtAccessTokenIssuer.KeyId },
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30),
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+
+// Per-IP limits on the anonymous auth endpoints (Phase 3 spec, section 8); 429 with Retry-After.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, _) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        return ValueTask.CompletedTask;
+    };
+    options.AddPolicy(AuthEndpoints.SignInPolicy, http => PerIpPerMinute(http, builder.Configuration.GetValue("Auth:SignInPerMinute", 10)));
+    options.AddPolicy(AuthEndpoints.RefreshPolicy, http => PerIpPerMinute(http, builder.Configuration.GetValue("Auth:RefreshPerMinute", 60)));
+});
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemExceptionHandler>();
@@ -80,6 +96,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection(); // local dev runs on plain http://localhost:5080
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>(); // after authentication, before authorization
 app.UseAuthorization();
@@ -96,8 +113,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapAuthEndpoints();
 app.MapBranchEndpoints();
 
 app.Run();
+
+static RateLimitPartition<string> PerIpPerMinute(HttpContext http, int limit) =>
+    RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
 
 public partial class Program { } // for WebApplicationFactory in tests
