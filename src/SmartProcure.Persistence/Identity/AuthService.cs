@@ -18,7 +18,8 @@ public sealed class AuthService(PlatformDbContext db, IPasswordHasher hasher, IA
 
     private string DummyHash => _dummyHash ??= hasher.Hash("not-a-real-password");
 
-    private TimeSpan ReuseGrace => TimeSpan.FromSeconds(configuration.GetValue("Auth:RefreshReuseGraceSeconds", 30));
+    private TimeSpan ReuseGrace => TimeSpan.FromSeconds(
+        int.TryParse(configuration["Auth:RefreshReuseGraceSeconds"], System.Globalization.CultureInfo.InvariantCulture, out var seconds) ? seconds : 30);
 
     public async Task<SignInResult> SignInAsync(string email, string password, ClientInfo client, CancellationToken ct = default)
     {
