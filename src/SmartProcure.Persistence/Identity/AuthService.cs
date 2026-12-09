@@ -136,7 +136,8 @@ public sealed class AuthService(PlatformDbContext db, IPasswordHasher hasher, IA
             throw new DomainException("auth.invalid_credentials", "The password or code is incorrect.");
         }
         account.DisableMfa();
-        await db.MfaRecoveryCodes.Where(c => c.UserAccountId == account.Id).ExecuteDeleteAsync(ct);
+        // Through the change tracker: the recovery code just used is already tracked as modified.
+        db.MfaRecoveryCodes.RemoveRange(await db.MfaRecoveryCodes.Where(c => c.UserAccountId == account.Id).ToListAsync(ct));
         await db.SaveChangesAsync(ct);
     }
 
