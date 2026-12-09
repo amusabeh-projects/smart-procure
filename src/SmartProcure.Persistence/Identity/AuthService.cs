@@ -10,9 +10,12 @@ namespace SmartProcure.Persistence.Identity;
 /// Runs as app_platform. The one cross-tenant read it makes is the person's own memberships (org.OrganizationUsers by
 /// UserAccountId), which app_platform may read past RLS; every token it issues is then for exactly one tenant.
 /// </summary>
-public sealed class AuthService(PlatformDbContext db, IPasswordHasher hasher, IAccessTokenIssuer issuer, IClock clock, IConfiguration configuration)
-    : IAuthService
+public sealed class AuthService(PlatformDbContext db, IPasswordHasher hasher, IAccessTokenIssuer issuer, ISecretProtector protector, IClock clock,
+    IConfiguration configuration) : IAuthService
 {
+    private const string MfaPurpose = "mfa-verify", SetupPurpose = "mfa-setup", Issuer = "SmartProcure";
+    private static readonly TimeSpan ChallengeLifetime = TimeSpan.FromMinutes(5);
+
     // Verified against unknown emails too, so a wrong email and a wrong password take the same time.
     private static string? _dummyHash;
 
@@ -54,9 +57,93 @@ public sealed class AuthService(PlatformDbContext db, IPasswordHasher hasher, IA
         if (account.MfaEnabled)
         {
             await db.SaveChangesAsync(ct);
-            return new SignInResult(SignInStatus.MfaRequired); // the code step arrives with Phase 3 step 2
+            return new SignInResult(SignInStatus.MfaRequired, Challenge: Challenge(MfaPurpose, account));
+        }
+        if (await MfaRequiredForAsync(account.Id, ct))
+        {
+            await db.SaveChangesAsync(ct);
+            return new SignInResult(SignInStatus.MfaSetupRequired, Challenge: Challenge(SetupPurpose, account));
+        }
+        return new SignInResult(SignInStatus.Succeeded, await CompleteSignInAsync(account, mfaUsed: false, client, ct));
+    }
+
+    public async Task<SignInResult> VerifyMfaAsync(string challenge, string code, ClientInfo client, CancellationToken ct = default)
+    {
+        var account = await ReadChallengeAsync(MfaPurpose, challenge, ct);
+        if (account is null || !account.MfaEnabled)
+        {
+            return new SignInResult(SignInStatus.InvalidCredentials);
+        }
+        var now = clock.UtcNow;
+        if (account.IsLockedOut(now))
+        {
+            return await FailAsync(account, account.NormalizedEmail, SignInFailure.LockedOut, SignInStatus.LockedOut, client, ct);
+        }
+        if (!await AcceptSecondFactorAsync(account, code, now, ct))
+        {
+            account.RecordFailedSignIn(now); // wrong codes count towards the same lockout as wrong passwords
+            return await FailAsync(account, account.NormalizedEmail, SignInFailure.MfaFailed, SignInStatus.InvalidCredentials, client, ct);
+        }
+        return new SignInResult(SignInStatus.Succeeded, await CompleteSignInAsync(account, mfaUsed: true, client, ct));
+    }
+
+    public async Task<MfaSetup> StartMfaSetupAsync(Guid? userAccountId, string? setupChallenge, CancellationToken ct = default)
+    {
+        var account = await MfaAccountAsync(userAccountId, setupChallenge, ct)
+            ?? throw new DomainException("auth.mfa_challenge_invalid", "This sign-in step has expired. Sign in again.");
+        var secret = Totp.NewSecret();
+        var base32 = Totp.ToBase32(secret);
+        account.StartMfaSetup(protector.Protect(base32));
+        await db.SaveChangesAsync(ct);
+        return new MfaSetup(base32, Totp.SetupUri(Issuer, account.Email, secret));
+    }
+
+    public async Task<MfaEnabled?> EnableMfaAsync(Guid? userAccountId, string? setupChallenge, string code, ClientInfo client, CancellationToken ct = default)
+    {
+        var account = await MfaAccountAsync(userAccountId, setupChallenge, ct);
+        if (account?.MfaSecretProtected is null || account.MfaEnabled)
+        {
+            return null;
+        }
+        var step = Totp.Match(Totp.FromBase32(protector.Unprotect(account.MfaSecretProtected)), code, clock.UtcNow, null);
+        if (step is null)
+        {
+            return null;
         }
 
+        account.EnableMfa(step.Value);
+        await db.MfaRecoveryCodes.Where(c => c.UserAccountId == account.Id).ExecuteDeleteAsync(ct);
+        var codes = RecoveryCodes.Generate();
+        db.MfaRecoveryCodes.AddRange(codes.Select(c => new MfaRecoveryCode(account.Id, RecoveryCodes.Hash(c))));
+
+        // Started from a setup challenge (an Owner's first sign-in): the setup also finishes that sign-in.
+        SessionTokens? tokens = userAccountId is null ? await CompleteSignInAsync(account, mfaUsed: true, client, ct) : null;
+        await db.SaveChangesAsync(ct);
+        return new MfaEnabled(codes, tokens);
+    }
+
+    public async Task DisableMfaAsync(Guid userAccountId, string password, string code, CancellationToken ct = default)
+    {
+        var account = await db.UserAccounts.SingleAsync(a => a.Id == userAccountId, ct);
+        if (await MfaRequiredForAsync(account.Id, ct))
+        {
+            throw new DomainException("auth.mfa_required_for_role", "Owners and platform administrators must keep two-step sign-in on.");
+        }
+        var now = clock.UtcNow;
+        if (!account.MfaEnabled || account.PasswordHash is null || hasher.Verify(account.PasswordHash, password) == PasswordCheck.Failed
+            || !await AcceptSecondFactorAsync(account, code, now, ct))
+        {
+            throw new DomainException("auth.invalid_credentials", "The password or code is incorrect.");
+        }
+        account.DisableMfa();
+        await db.MfaRecoveryCodes.Where(c => c.UserAccountId == account.Id).ExecuteDeleteAsync(ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Signs the person in: picks the organization, records the sign-in, starts a session. Saves.</summary>
+    private async Task<SessionTokens> CompleteSignInAsync(UserAccount account, bool mfaUsed, ClientInfo client, CancellationToken ct)
+    {
+        var now = clock.UtcNow;
         // The organization the token is for: the one used last, otherwise the first membership.
         var memberships = await ActiveMembershipsAsync(account.Id, null, ct);
         var lastTenant = await db.RefreshTokens.AsNoTracking()
@@ -67,11 +154,75 @@ public sealed class AuthService(PlatformDbContext db, IPasswordHasher hasher, IA
         var membership = memberships.FirstOrDefault(m => m.TenantId == lastTenant) ?? memberships.FirstOrDefault();
 
         account.RecordSignIn(now);
-        var tokens = StartSession(account.Id, membership, mfaUsed: false, client, now);
-        db.SignInEvents.Add(new SignInEvent(account.Id, membership?.TenantId, normalized, null, false, client.IpAddress, client.UserAgent, now));
+        var tokens = StartSession(account.Id, membership, mfaUsed, client, now);
+        db.SignInEvents.Add(new SignInEvent(account.Id, membership?.TenantId, account.NormalizedEmail, null, mfaUsed, client.IpAddress, client.UserAgent, now));
         await db.SaveChangesAsync(ct);
-        return new SignInResult(SignInStatus.Succeeded, tokens);
+        return tokens;
     }
+
+    /// <summary>An authenticator code (never the same step twice) or an unused recovery code.</summary>
+    private async Task<bool> AcceptSecondFactorAsync(UserAccount account, string code, DateTime now, CancellationToken ct)
+    {
+        if (account.MfaSecretProtected is not null)
+        {
+            var step = Totp.Match(Totp.FromBase32(protector.Unprotect(account.MfaSecretProtected)), code, now, account.MfaLastTimeStep);
+            if (step is not null)
+            {
+                account.AcceptMfaStep(step.Value);
+                return true;
+            }
+        }
+        if (RecoveryCodes.LooksLikeRecoveryCode(code))
+        {
+            var hash = RecoveryCodes.Hash(code);
+            var recovery = await db.MfaRecoveryCodes.SingleOrDefaultAsync(c => c.UserAccountId == account.Id && c.CodeHash == hash && c.UsedAt == null, ct);
+            if (recovery is not null)
+            {
+                recovery.Use(now);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Owners of any organization and platform admins must use MFA (Phase 1 decision).</summary>
+    private async Task<bool> MfaRequiredForAsync(Guid userAccountId, CancellationToken ct)
+    {
+        if (await db.PlatformUsers.AnyAsync(p => p.UserAccountId == userAccountId && p.IsActive, ct))
+        {
+            return true;
+        }
+        const byte active = (byte)MemberStatus.Active;
+        var owners = await db.Database.SqlQuery<int>($"""
+            SELECT COUNT(*) AS [Value]
+            FROM [org].[UserRoleAssignments] a
+            JOIN [org].[Roles] r ON r.[Id] = a.[RoleId]
+            JOIN [org].[OrganizationUsers] m ON m.[Id] = a.[OrganizationUserId]
+            WHERE m.[UserAccountId] = {userAccountId} AND m.[Status] = {active} AND r.[IsOwner] = 1 AND r.[IsDeleted] = 0
+            """).ToListAsync(ct);
+        return owners.Single() > 0;
+    }
+
+    private string Challenge(string purpose, UserAccount account) =>
+        protector.ProtectFor(purpose, $"{account.Id:N}|{account.SecurityStamp}", ChallengeLifetime);
+
+    /// <summary>The account a challenge was issued to, if it is genuine, unexpired, for this step, and the account has not changed since.</summary>
+    private async Task<UserAccount?> ReadChallengeAsync(string purpose, string? challenge, CancellationToken ct)
+    {
+        var payload = string.IsNullOrEmpty(challenge) ? null : protector.UnprotectFor(purpose, challenge);
+        var parts = payload?.Split('|');
+        if (parts is not { Length: 2 } || !Guid.TryParseExact(parts[0], "N", out var id))
+        {
+            return null;
+        }
+        var account = await db.UserAccounts.SingleOrDefaultAsync(a => a.Id == id, ct);
+        return account?.SecurityStamp == parts[1] ? account : null;
+    }
+
+    private async Task<UserAccount?> MfaAccountAsync(Guid? userAccountId, string? setupChallenge, CancellationToken ct) =>
+        userAccountId is { } id
+            ? await db.UserAccounts.SingleOrDefaultAsync(a => a.Id == id, ct)
+            : await ReadChallengeAsync(SetupPurpose, setupChallenge, ct);
 
     public async Task<RefreshResult> RefreshAsync(string refreshToken, ClientInfo client, CancellationToken ct = default)
     {

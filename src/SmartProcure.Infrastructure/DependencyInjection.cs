@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
@@ -32,6 +33,8 @@ public static class DependencyInjection
         services.AddScoped<ITenantContextSetter>(sp => sp.GetRequiredService<TenantContext>());
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+        services.AddDataProtection().SetApplicationName("SmartProcure");
+        services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         services.AddSingleton<ITenantConnectionResolver, ConfigurationConnectionResolver>();
         services.AddHostedService<OutboxWorker>();
         return services;

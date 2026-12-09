@@ -15,6 +15,12 @@ public static class AuthEndpoints
     public sealed record SignInRequest(string Email, string Password);
     public sealed record SwitchTenantRequest(Guid TenantId);
     public sealed record TokenResponse(string AccessToken, DateTime ExpiresAt, Guid? TenantId);
+    public sealed record NextStep(string Status, string Challenge);
+    public sealed record MfaVerifyRequest(string Challenge, string Code);
+    public sealed record MfaSetupRequest(string? Challenge);
+    public sealed record MfaEnableRequest(string Code, string? Challenge);
+    public sealed record MfaDisableRequest(string Password, string Code);
+    public sealed record MfaEnabledResponse(IReadOnlyList<string> RecoveryCodes, TokenResponse? Session);
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -28,10 +34,49 @@ public static class AuthEndpoints
                 SignInStatus.Succeeded => Tokens(http, result.Tokens!),
                 SignInStatus.LockedOut => Problem(StatusCodes.Status423Locked, "auth.locked", "Too many attempts. Try again in 15 minutes."),
                 SignInStatus.EmailUnconfirmed => Problem(StatusCodes.Status403Forbidden, "auth.email_unconfirmed", "Confirm your email first."),
-                SignInStatus.MfaRequired => Problem(StatusCodes.Status403Forbidden, "auth.mfa_required", "Enter your authentication code."),
+                SignInStatus.MfaRequired => Results.Accepted(value: new NextStep("mfa_required", result.Challenge!)),
+                SignInStatus.MfaSetupRequired => Results.Accepted(value: new NextStep("mfa_setup_required", result.Challenge!)),
                 _ => Problem(StatusCodes.Status401Unauthorized, "auth.invalid_credentials", "The email or password is incorrect."),
             };
         }).AllowAnonymous().RequireRateLimiting(SignInPolicy);
+
+        // Second step: an authenticator code or a recovery code, with the challenge from sign-in.
+        auth.MapPost("/mfa/verify", async (MfaVerifyRequest request, IAuthService service, HttpContext http, CancellationToken ct) =>
+        {
+            var result = await service.VerifyMfaAsync(request.Challenge, request.Code, Client(http), ct);
+            return result.Status switch
+            {
+                SignInStatus.Succeeded => Tokens(http, result.Tokens!),
+                SignInStatus.LockedOut => Problem(StatusCodes.Status423Locked, "auth.locked", "Too many attempts. Try again in 15 minutes."),
+                _ => Problem(StatusCodes.Status401Unauthorized, "auth.mfa_invalid", "The code is incorrect or this sign-in step has expired."),
+            };
+        }).AllowAnonymous().RequireRateLimiting(SignInPolicy);
+
+        // Setup works for a signed-in person, or with the setup challenge an Owner gets on a first sign-in.
+        auth.MapPost("/mfa/setup", async (MfaSetupRequest? request, IAuthService service, ClaimsPrincipal user, CancellationToken ct) =>
+            Results.Ok(await service.StartMfaSetupAsync(SignedInUserId(user), request?.Challenge, ct)))
+            .AllowAnonymous().RequireRateLimiting(SignInPolicy);
+
+        auth.MapPost("/mfa/enable", async (MfaEnableRequest request, IAuthService service, ClaimsPrincipal user, HttpContext http, CancellationToken ct) =>
+        {
+            var enabled = await service.EnableMfaAsync(SignedInUserId(user), request.Challenge, request.Code, Client(http), ct);
+            if (enabled is null)
+            {
+                return Problem(StatusCodes.Status400BadRequest, "auth.mfa_invalid", "The code is incorrect. Check the time on your phone and try again.");
+            }
+            if (enabled.Tokens is { } tokens)
+            {
+                SetCookie(http, tokens);
+                return Results.Ok(new MfaEnabledResponse(enabled.RecoveryCodes, new TokenResponse(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.TenantId)));
+            }
+            return Results.Ok(new MfaEnabledResponse(enabled.RecoveryCodes, null));
+        }).AllowAnonymous().RequireRateLimiting(SignInPolicy);
+
+        auth.MapPost("/mfa/disable", async (MfaDisableRequest request, IAuthService service, ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            await service.DisableMfaAsync(UserId(user), request.Password, request.Code, ct);
+            return Results.NoContent();
+        }).RequireAuthorization();
 
         auth.MapPost("/refresh", async (IAuthService service, HttpContext http, CancellationToken ct) =>
         {
@@ -77,6 +122,12 @@ public static class AuthEndpoints
 
     private static IResult Tokens(HttpContext http, SessionTokens tokens)
     {
+        SetCookie(http, tokens);
+        return Results.Ok(new TokenResponse(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.TenantId));
+    }
+
+    private static void SetCookie(HttpContext http, SessionTokens tokens)
+    {
         http.Response.Cookies.Append(RefreshCookie, tokens.RefreshToken, new CookieOptions
         {
             HttpOnly = true,
@@ -87,7 +138,6 @@ public static class AuthEndpoints
             IsEssential = true,
         });
         http.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new TokenResponse(tokens.AccessToken, tokens.AccessTokenExpiresAt, tokens.TenantId));
     }
 
     private static void ClearCookie(HttpContext http) =>
@@ -100,6 +150,9 @@ public static class AuthEndpoints
         new(http.Connection.RemoteIpAddress?.ToString(), http.Request.Headers.UserAgent.ToString());
 
     private static Guid UserId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue("sub")!);
+
+    private static Guid? SignedInUserId(ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true && Guid.TryParse(user.FindFirstValue("sub"), out var id) ? id : null;
 
     private static Guid? SessionId(ClaimsPrincipal user) => Guid.TryParse(user.FindFirstValue(SmartProcureClaims.SessionId), out var sid) ? sid : null;
 

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using SmartProcure.Application.Abstractions;
+using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Identity;
 using SmartProcure.Domain.Organizations;
 
@@ -180,7 +181,7 @@ public sealed class AuthTests(SqlServerFixture db) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await RefreshAsync(laptop)).StatusCode);
     }
 
-    private async Task<string> CreateAccountAsync(Guid[] tenants, bool confirmed = true)
+    private async Task<string> CreateAccountAsync(Guid[] tenants, bool confirmed = true, bool owner = false)
     {
         var email = $"user-{Guid.NewGuid():N}@example.com";
         var hasher = _api.Services.GetRequiredService<IPasswordHasher>();
@@ -197,10 +198,120 @@ public sealed class AuthTests(SqlServerFixture db) : IAsyncLifetime
             var member = new OrganizationUser(account.Id, "Test member");
             member.Activate();
             app.OrganizationUsers.Add(member);
+            if (owner)
+            {
+                var role = new Role($"OWN{Guid.NewGuid():N}"[..20], TranslatedText.Of("en", "Owner"), isSystem: true, isOwner: true);
+                app.Roles.Add(role);
+                app.UserRoleAssignments.Add(new UserRoleAssignment(member.Id, role.Id, ScopeType.Organization, null));
+            }
             await app.SaveChangesAsync();
         }
         return email;
     }
+
+    [Fact]
+    public async Task An_owner_must_set_up_mfa_and_the_setup_finishes_the_sign_in()
+    {
+        var email = await CreateAccountAsync(tenants: [db.AlphaId], owner: true);
+        var browser = _api.Client();
+
+        var first = await SignInAsync(browser, email, Password);
+        Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
+        var step = await first.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("mfa_setup_required", step.GetProperty("status").GetString());
+        var challenge = step.GetProperty("challenge").GetString()!;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/v1/auth/sessions")).StatusCode); // no session yet
+
+        var setup = await (await browser.PostAsJsonAsync("/api/v1/auth/mfa/setup", new { challenge })).Content.ReadFromJsonAsync<JsonElement>();
+        var secret = Totp.FromBase32(setup.GetProperty("secret").GetString()!);
+        Assert.StartsWith("otpauth://totp/SmartProcure:", setup.GetProperty("setupUri").GetString());
+
+        var wrong = await browser.PostAsJsonAsync("/api/v1/auth/mfa/enable", new { code = "000000", challenge });
+        Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+
+        var enabled = await browser.PostAsJsonAsync("/api/v1/auth/mfa/enable", new { code = CodeNow(secret), challenge });
+        Assert.Equal(HttpStatusCode.OK, enabled.StatusCode);
+        var body = await enabled.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(10, body.GetProperty("recoveryCodes").GetArrayLength());
+        var token = body.GetProperty("session").GetProperty("accessToken").GetString()!;
+        Assert.Contains(new JsonWebToken(token).Claims, c => c.Type == "amr" && c.Value == "mfa");
+        Assert.Equal(db.AlphaId.ToString(), Claim(token, "tid"));
+
+        // An owner cannot turn it off again.
+        browser.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var disable = await browser.PostAsJsonAsync("/api/v1/auth/mfa/disable", new { password = Password, code = CodeNow(secret, 1) });
+        Assert.Equal("auth.mfa_required_for_role", await CodeAsync(disable));
+    }
+
+    [Fact]
+    public async Task Sign_in_with_mfa_takes_a_code_once_and_a_recovery_code_once()
+    {
+        var email = await CreateAccountAsync(tenants: [db.AlphaId]);
+        var (secret, recoveryCodes) = await EnableMfaAsync(email);
+        var client = _api.Client();
+
+        // Authenticator code. The step used to turn MFA on is spent, so take the next one (one step of drift is allowed).
+        var challenge = await ChallengeAsync(client, email);
+        var code = CodeNow(secret, 1);
+        var ok = await client.PostAsJsonAsync("/api/v1/auth/mfa/verify", new { challenge, code });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Contains(new JsonWebToken(await AccessTokenAsync(ok)).Claims, c => c.Type == "amr" && c.Value == "mfa");
+
+        var replay = await client.PostAsJsonAsync("/api/v1/auth/mfa/verify", new { challenge = await ChallengeAsync(client, email), code });
+        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode); // same code twice
+
+        // Recovery code: works once, typed in any case and without the dash.
+        var recovery = recoveryCodes[3].ToUpperInvariant().Replace("-", "");
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/v1/auth/mfa/verify", new { challenge = await ChallengeAsync(client, email), code = recovery })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/v1/auth/mfa/verify", new { challenge = await ChallengeAsync(client, email), code = recovery })).StatusCode);
+
+        // A forged challenge gets nowhere.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/v1/auth/mfa/verify", new { challenge = "forged", code = CodeNow(secret, 1) })).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_member_can_turn_mfa_off_with_password_and_code()
+    {
+        var email = await CreateAccountAsync(tenants: [db.AlphaId]);
+        var (secret, recoveryCodes) = await EnableMfaAsync(email);
+        var client = _api.Client();
+        var challenge = await ChallengeAsync(client, email);
+        var token = await AccessTokenAsync(await client.PostAsJsonAsync("/api/v1/auth/mfa/verify", new { challenge, code = CodeNow(secret, 1) }));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // Both authenticator steps in reach are spent by now, so confirm with a recovery code.
+        var wrongPassword = await client.PostAsJsonAsync("/api/v1/auth/mfa/disable", new { password = "nope", code = recoveryCodes[0] });
+        Assert.Equal("auth.invalid_credentials", await CodeAsync(wrongPassword));
+
+        var off = await client.PostAsJsonAsync("/api/v1/auth/mfa/disable", new { password = Password, code = recoveryCodes[0] });
+        Assert.Equal(HttpStatusCode.NoContent, off.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SignInAsync(_api.Client(), email, Password)).StatusCode); // straight in again
+    }
+
+    /// <summary>Signs in with a bearer session and turns MFA on, as the settings page would.</summary>
+    private async Task<(byte[] Secret, IReadOnlyList<string> RecoveryCodes)> EnableMfaAsync(string email)
+    {
+        var client = _api.Client();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await AccessTokenAsync(await SignInAsync(client, email, Password)));
+        var setup = await (await client.PostAsJsonAsync("/api/v1/auth/mfa/setup", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        var secret = Totp.FromBase32(setup.GetProperty("secret").GetString()!);
+        var enabled = await client.PostAsJsonAsync("/api/v1/auth/mfa/enable", new { code = CodeNow(secret) });
+        enabled.EnsureSuccessStatusCode();
+        var codes = (await enabled.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("recoveryCodes").EnumerateArray().Select(c => c.GetString()!).ToList();
+        return (secret, codes);
+    }
+
+    private static async Task<string> ChallengeAsync(HttpClient client, string email)
+    {
+        var response = await SignInAsync(client, email, Password);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var step = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("mfa_required", step.GetProperty("status").GetString());
+        return step.GetProperty("challenge").GetString()!;
+    }
+
+    private static string CodeNow(byte[] secret, int stepOffset = 0) => Totp.CodeAt(secret, Totp.StepAt(DateTime.UtcNow) + stepOffset);
 
     private static Task<HttpResponseMessage> SignInAsync(HttpClient client, string email, string password) =>
         client.PostAsJsonAsync("/api/v1/auth/sign-in", new { email, password });

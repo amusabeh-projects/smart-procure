@@ -130,3 +130,60 @@ public class SignInRulesTests
     public void Invited_accounts_have_no_password_yet() =>
         Assert.False(new UserAccount("invited@example.com", null, "ar").HasPassword);
 }
+
+public class TotpTests
+{
+    // RFC 6238 appendix B: SHA-1 secret "12345678901234567890", T = 59 s gives 94287082 (8 digits).
+    private static readonly byte[] RfcSecret = System.Text.Encoding.ASCII.GetBytes("12345678901234567890");
+
+    [Theory]
+    [InlineData(59L, "94287082")]
+    [InlineData(1111111109L, "07081804")]
+    [InlineData(2000000000L, "69279037")]
+    public void Codes_match_the_rfc_test_vectors(long unixSeconds, string expected) =>
+        Assert.Equal(expected, Totp.CodeAt(RfcSecret, unixSeconds / Totp.StepSeconds, digits: 8));
+
+    [Fact]
+    public void A_code_is_accepted_one_step_either_side_and_never_twice()
+    {
+        var secret = Totp.NewSecret();
+        var now = new DateTime(2026, 12, 9, 12, 0, 10, DateTimeKind.Utc);
+        var step = Totp.StepAt(now);
+
+        Assert.Equal(step - 1, Totp.Match(secret, Totp.CodeAt(secret, step - 1), now, null));
+        Assert.Equal(step + 1, Totp.Match(secret, Totp.CodeAt(secret, step + 1), now, null));
+        Assert.Null(Totp.Match(secret, Totp.CodeAt(secret, step + 2), now, null));
+        Assert.Null(Totp.Match(secret, Totp.CodeAt(secret, step), now, lastUsedStep: step)); // replay
+        Assert.Equal(step, Totp.Match(secret, Totp.CodeAt(secret, step)[..3] + " " + Totp.CodeAt(secret, step)[3..], now, null)); // "123 456"
+    }
+
+    [Fact]
+    public void Base32_round_trips()
+    {
+        var secret = Totp.NewSecret();
+        Assert.Equal(secret, Totp.FromBase32(Totp.ToBase32(secret)));
+        Assert.Equal("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", Totp.ToBase32(RfcSecret));
+    }
+
+    [Fact]
+    public void Recovery_codes_are_ten_unique_and_forgiving_to_type()
+    {
+        var codes = RecoveryCodes.Generate();
+        Assert.Equal(10, codes.Distinct().Count());
+        Assert.All(codes, c => Assert.Matches("^[a-z2-9]{4}-[a-z2-9]{4}$", c));
+        Assert.Equal(RecoveryCodes.Hash(codes[0]), RecoveryCodes.Hash(codes[0].ToUpperInvariant().Replace("-", " ")));
+    }
+
+    [Fact]
+    public void Turning_mfa_on_needs_a_setup_and_changes_the_security_stamp()
+    {
+        var account = new UserAccount("m@example.com", "hash", "en");
+        Assert.Throws<DomainException>(() => account.EnableMfa(1));
+        account.StartMfaSetup("protected");
+        var stamp = account.SecurityStamp;
+        account.EnableMfa(42);
+        Assert.True(account.MfaEnabled);
+        Assert.NotEqual(stamp, account.SecurityStamp);
+        Assert.Throws<DomainException>(() => account.StartMfaSetup("again"));
+    }
+}
