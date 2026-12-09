@@ -81,3 +81,13 @@ public class TokenTests
         Assert.Throws<DomainException>(() => token.Use(VerificationPurpose.PasswordReset, Now.AddMinutes(6)));
     }
 }
+
+public class DocumentNumberFormatTests
+{
+    [Theory]
+    [InlineData("{PREFIX}-{YYYY}-{00000}", 42, "PO-2026-00042")]
+    [InlineData("{PREFIX}/{YY}{MM}/{000}", 7, "PO/2603/007")]
+    [InlineData("{PREFIX}-{00}", 123, "PO-123")] // never truncated
+    public void Numbers_follow_the_pattern(string pattern, long value, string expected) =>
+        Assert.Equal(expected, SmartProcure.Domain.Processes.DocumentSequence.FormatNumber("PO", pattern, value, new DateOnly(2026, 3, 1)));
+}

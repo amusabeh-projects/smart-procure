@@ -1,0 +1,237 @@
+{
+  "units": [
+    {
+      "code": "CTN",
+      "en": "Carton",
+      "ar": "كرتون",
+      "dimension": "Count"
+    },
+    {
+      "code": "BOX",
+      "en": "Box",
+      "ar": "صندوق",
+      "dimension": "Count"
+    }
+  ],
+  "categories": [
+    {
+      "code": "SUPPLIES",
+      "en": "Supplies",
+      "ar": "المستلزمات"
+    },
+    {
+      "code": "EQUIPMENT",
+      "en": "Equipment",
+      "ar": "المعدات"
+    },
+    {
+      "code": "SERVICES",
+      "en": "Services",
+      "ar": "الخدمات"
+    }
+  ],
+  "roles": [
+    {
+      "code": "OWNER",
+      "en": "Owner",
+      "ar": "المالك",
+      "owner": true,
+      "permissions": [
+        "*"
+      ]
+    },
+    {
+      "code": "ADMIN",
+      "en": "Administrator",
+      "ar": "مسؤول النظام",
+      "permissions": [
+        "Organization.*",
+        "Catalog.*",
+        "Suppliers.*",
+        "Procurement.RequestType.Manage",
+        "Procurement.Workflow.Manage",
+        "Reporting.*"
+      ]
+    },
+    {
+      "code": "BRANCH_MANAGER",
+      "en": "Branch manager",
+      "ar": "مدير الفرع",
+      "permissions": [
+        "Organization.Branch.View",
+        "Catalog.Product.View",
+        "Suppliers.Supplier.View",
+        "Procurement.Request.View",
+        "Procurement.Request.Create",
+        "Procurement.Request.Submit",
+        "Procurement.Request.Approve",
+        "Procurement.Request.Reject",
+        "Procurement.PurchaseOrder.View",
+        "Inventory.Stock.View",
+        "Inventory.Adjustment.Approve",
+        "Reporting.Report.View"
+      ]
+    },
+    {
+      "code": "PURCHASER",
+      "en": "Purchaser",
+      "ar": "مسؤول المشتريات",
+      "permissions": [
+        "Catalog.Product.View",
+        "Catalog.Product.Create",
+        "Catalog.Product.Edit",
+        "Suppliers.*",
+        "Procurement.Request.View",
+        "Procurement.Request.Approve",
+        "Procurement.Request.Reject",
+        "Procurement.PurchaseOrder.*",
+        "Inventory.Stock.View",
+        "Reporting.Report.View"
+      ]
+    },
+    {
+      "code": "STOREKEEPER",
+      "en": "Storekeeper",
+      "ar": "أمين المستودع",
+      "permissions": [
+        "Catalog.Product.View",
+        "Procurement.Request.View",
+        "Procurement.PurchaseOrder.View",
+        "Inventory.*"
+      ]
+    },
+    {
+      "code": "REQUESTER",
+      "en": "Requester",
+      "ar": "مقدّم الطلب",
+      "permissions": [
+        "Catalog.Product.View",
+        "Procurement.Request.View",
+        "Procurement.Request.Create",
+        "Procurement.Request.Submit",
+        "Inventory.Stock.View"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "code": "WF-STANDARD",
+      "en": "Standard approval",
+      "ar": "الموافقة القياسية",
+      "appliesTo": "Request",
+      "stages": [
+        {
+          "en": "Branch manager",
+          "ar": "مدير الفرع",
+          "mode": "Sequential",
+          "approvers": [
+            {
+              "type": "RoleInRequesterBranch",
+              "role": "BRANCH_MANAGER"
+            }
+          ]
+        },
+        {
+          "en": "Purchasing",
+          "ar": "المشتريات",
+          "mode": "ParallelAny",
+          "approvers": [
+            {
+              "type": "Role",
+              "role": "PURCHASER"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "WF-STORE",
+      "en": "Store issue approval",
+      "ar": "موافقة صرف المستودع",
+      "appliesTo": "Request",
+      "stages": [
+        {
+          "en": "Branch manager",
+          "ar": "مدير الفرع",
+          "mode": "Sequential",
+          "approvers": [
+            {
+              "type": "RoleInRequesterBranch",
+              "role": "BRANCH_MANAGER"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "requestTypes": [
+    {
+      "code": "SUPPLY",
+      "en": "Supply request",
+      "ar": "طلب مستلزمات",
+      "icon": "cart",
+      "behavior": "Purchase",
+      "workflow": "WF-STANDARD",
+      "sequence": "REQ"
+    },
+    {
+      "code": "STORE-ISSUE",
+      "en": "Store issue request",
+      "ar": "طلب صرف من المستودع",
+      "icon": "box",
+      "behavior": "StockIssue",
+      "workflow": "WF-STORE",
+      "sequence": "REQ"
+    },
+    {
+      "code": "SERVICE",
+      "en": "Service request",
+      "ar": "طلب خدمة",
+      "icon": "wrench",
+      "behavior": "Service",
+      "workflow": "WF-STANDARD",
+      "sequence": "REQ"
+    }
+  ],
+  "sequences": [
+    {
+      "key": "REQ",
+      "prefix": "REQ",
+      "pattern": "{PREFIX}-{YYYY}-{00000}",
+      "reset": "Yearly"
+    },
+    {
+      "key": "PO",
+      "prefix": "PO",
+      "pattern": "{PREFIX}-{YYYY}-{00000}",
+      "reset": "Yearly"
+    },
+    {
+      "key": "GRN",
+      "prefix": "GRN",
+      "pattern": "{PREFIX}-{YYYY}-{00000}",
+      "reset": "Yearly"
+    },
+    {
+      "key": "TRF",
+      "prefix": "TRF",
+      "pattern": "{PREFIX}-{YYYY}-{00000}",
+      "reset": "Yearly"
+    },
+    {
+      "key": "ADJ",
+      "prefix": "ADJ",
+      "pattern": "{PREFIX}-{YYYY}-{00000}",
+      "reset": "Yearly"
+    },
+    {
+      "key": "CNT",
+      "prefix": "CNT",
+      "pattern": "{PREFIX}-{YYYY}-{0000}",
+      "reset": "Yearly"
+    }
+  ],
+  "settings": {
+    "inventory.allowNegativeStock": false
+  }
+}

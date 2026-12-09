@@ -19,5 +19,7 @@
     <EmbeddedResource Include="Security\tenant-security.sql" />
     <!-- Hand-written, idempotent rules (immutability triggers), applied after the generated script. -->
     <EmbeddedResource Include="Security\tenant-rules.sql" />
+    <!-- Industry templates (<Industry>.v<Version>.json), published by PlatformCatalogSeeder. -->
+    <EmbeddedResource Include="Platform\Templates\*.json" LogicalName="templates/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
