@@ -11,6 +11,7 @@ public static class AuthEndpoints
     public const string RefreshCookie = "__Host-sp_rt";
     public const string SignInPolicy = "auth-sign-in";
     public const string RefreshPolicy = "auth-refresh";
+    public const string EmailPolicy = "auth-email";
 
     public sealed record SignInRequest(string Email, string Password);
     public sealed record SwitchTenantRequest(Guid TenantId);
@@ -21,6 +22,10 @@ public static class AuthEndpoints
     public sealed record MfaEnableRequest(string Code, string? Challenge);
     public sealed record MfaDisableRequest(string Password, string Code);
     public sealed record MfaEnabledResponse(IReadOnlyList<string> RecoveryCodes, TokenResponse? Session);
+    public sealed record EmailRequest(string Email);
+    public sealed record TokenRequest(string Token);
+    public sealed record ResetPasswordRequest(string Token, string NewPassword);
+    public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -77,6 +82,37 @@ public static class AuthEndpoints
             await service.DisableMfaAsync(UserId(user), request.Password, request.Code, ct);
             return Results.NoContent();
         }).RequireAuthorization();
+
+        // Email confirmation and password recovery. The request endpoints always answer 202, whether the email exists or not.
+        auth.MapPost("/resend-confirmation", async (EmailRequest request, IAccountRecoveryService service, CancellationToken ct) =>
+        {
+            await service.RequestEmailConfirmationAsync(request.Email, ct);
+            return Results.Accepted();
+        }).AllowAnonymous().RequireRateLimiting(EmailPolicy);
+
+        auth.MapPost("/confirm-email", async (TokenRequest request, IAccountRecoveryService service, CancellationToken ct) =>
+            await service.ConfirmEmailAsync(request.Token, ct)
+                ? Results.NoContent()
+                : Problem(StatusCodes.Status400BadRequest, "auth.link_invalid", "This link is invalid or has expired. Ask for a new one."))
+            .AllowAnonymous().RequireRateLimiting(SignInPolicy);
+
+        auth.MapPost("/forgot-password", async (EmailRequest request, IAccountRecoveryService service, CancellationToken ct) =>
+        {
+            await service.RequestPasswordResetAsync(request.Email, ct);
+            return Results.Accepted();
+        }).AllowAnonymous().RequireRateLimiting(EmailPolicy);
+
+        auth.MapPost("/reset-password", async (ResetPasswordRequest request, IAccountRecoveryService service, CancellationToken ct) =>
+            await service.ResetPasswordAsync(request.Token, request.NewPassword, ct)
+                ? Results.NoContent()
+                : Problem(StatusCodes.Status400BadRequest, "auth.link_invalid", "This link is invalid or has expired. Ask for a new one."))
+            .AllowAnonymous().RequireRateLimiting(SignInPolicy);
+
+        auth.MapPost("/change-password", async (ChangePasswordRequest request, IAccountRecoveryService service, ClaimsPrincipal user, CancellationToken ct) =>
+            await service.ChangePasswordAsync(UserId(user), SessionId(user), request.CurrentPassword, request.NewPassword, ct)
+                ? Results.NoContent()
+                : Problem(StatusCodes.Status400BadRequest, "auth.invalid_credentials", "The current password is incorrect."))
+            .RequireAuthorization();
 
         auth.MapPost("/refresh", async (IAuthService service, HttpContext http, CancellationToken ct) =>
         {

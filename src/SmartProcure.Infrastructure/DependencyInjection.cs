@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
+using SmartProcure.Infrastructure.Email;
 using SmartProcure.Infrastructure.Identity;
 using SmartProcure.Infrastructure.Outbox;
 using SmartProcure.Infrastructure.Tenancy;
@@ -35,6 +36,10 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddDataProtection().SetApplicationName("SmartProcure");
         services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        services.AddSingleton<IAccountEmailTemplates, AccountEmailTemplates>();
+        services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<IConfiguration>()["Email:Provider"] == "Acs"
+            ? new AcsEmailSender(sp.GetRequiredService<IConfiguration>())
+            : new SmtpEmailSender(sp.GetRequiredService<IConfiguration>()));
         services.AddSingleton<ITenantConnectionResolver, ConfigurationConnectionResolver>();
         services.AddHostedService<OutboxWorker>();
         return services;

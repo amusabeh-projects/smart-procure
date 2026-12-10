@@ -44,8 +44,9 @@ Phase 2 is complete.
 
 ## Phase 3 status (spec section 12, one PR per step)
 1. ~~Sign-in core~~ Done (`Platform_0003_Auth`).
-2. MFA — in progress (`Platform_0004_Mfa`): TOTP (RFC 6238, own implementation in `Domain/Identity/Totp.cs`), recovery codes, Owner/platform-admin rule.
-3. Email · 4. Registration · 5. Authorization · 6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
+2. ~~MFA~~ Done (`Platform_0004_Mfa`): TOTP (RFC 6238, own implementation in `Domain/Identity/Totp.cs`), recovery codes, Owner/platform-admin rule.
+3. Email — in progress (no migration): Mailpit, `IEmailSender` (SMTP / ACS), English+Arabic templates, confirm email, forgot/reset/change password.
+4. Registration · 5. Authorization · 6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
 
 ## Auth rules
 - `IAuthService` (Persistence/Identity) is platform code on PlatformDbContext; the API owns token signing (`JwtAccessTokenIssuer`).
@@ -54,6 +55,9 @@ Phase 2 is complete.
 - MFA: sign-in returns `202` with a 5-minute Data Protection challenge (`mfa_required` / `mfa_setup_required`); secrets are
   encrypted with `ISecretProtector`; a TOTP step is accepted once (`MfaLastTimeStep`). Owners and platform admins cannot sign in
   or stay signed in without MFA.
+- Emails go through the outbox: queue `AccountEmailMessages.*` with ids only (`PlatformOutbox.EnqueueAsync` from platform code);
+  `AccountEmailHandler` creates the token when sending and voids older links. Links come from `App:PublicUrl`, never the Host header.
+  Locally read them in Mailpit (http://localhost:8025). Passwords: `PasswordPolicy` (10+ chars, not common).
 - Sign-in answers never reveal whether an email exists. API tests live in `tests/SmartProcure.Isolation.Tests/Api` (`ApiFactory`).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
 

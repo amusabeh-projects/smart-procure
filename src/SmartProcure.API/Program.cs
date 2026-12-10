@@ -69,6 +69,8 @@ builder.Services.AddRateLimiter(options =>
     };
     options.AddPolicy(AuthEndpoints.SignInPolicy, http => PerIpPerMinute(http, builder.Configuration.GetValue("Auth:SignInPerMinute", 10)));
     options.AddPolicy(AuthEndpoints.RefreshPolicy, http => PerIpPerMinute(http, builder.Configuration.GetValue("Auth:RefreshPerMinute", 60)));
+    options.AddPolicy(AuthEndpoints.EmailPolicy, http => RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Auth:EmailPerHour", 3), Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
 });
 
 builder.Services.AddProblemDetails();
