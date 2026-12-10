@@ -74,7 +74,7 @@ public sealed partial class RegistrationTests(SqlServerFixture db) : IAsyncLifet
     {
         var (email, slug) = New();
         var client = _api.Client();
-        await RegisterAsync(client, email, slug);
+        await RegisterAsync(client, email, slug, country: "US"); // English account; the notice follows its language
 
         var (_, secondSlug) = New();
         var again = await RegisterAsync(client, email, secondSlug);
