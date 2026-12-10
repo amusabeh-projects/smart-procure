@@ -43,13 +43,17 @@ Next, in order (spec section 4 has every column, key and index):
 Phase 2 is complete.
 
 ## Phase 3 status (spec section 12, one PR per step)
-1. Sign-in core — in progress: `Platform_0003_Auth` migration, sign-in, refresh rotation, sign-out, sessions, organization switch, lockout, rate limits, `SignInEvents`.
-2. MFA · 3. Email · 4. Registration · 5. Authorization · 6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
+1. ~~Sign-in core~~ Done (`Platform_0003_Auth`).
+2. MFA — in progress (`Platform_0004_Mfa`): TOTP (RFC 6238, own implementation in `Domain/Identity/Totp.cs`), recovery codes, Owner/platform-admin rule.
+3. Email · 4. Registration · 5. Authorization · 6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
 
 ## Auth rules
 - `IAuthService` (Persistence/Identity) is platform code on PlatformDbContext; the API owns token signing (`JwtAccessTokenIssuer`).
 - Access token 15 min (`sub`, `tid`, `mid`, `pv`, `sid`, `amr`); refresh token only in the `__Host-sp_rt` HttpOnly cookie, rotated on
   every use, reuse revokes the family (`Auth:RefreshReuseGraceSeconds`, default 30, covers two tabs). Cookie endpoints require `X-Requested-With`.
+- MFA: sign-in returns `202` with a 5-minute Data Protection challenge (`mfa_required` / `mfa_setup_required`); secrets are
+  encrypted with `ISecretProtector`; a TOTP step is accepted once (`MfaLastTimeStep`). Owners and platform admins cannot sign in
+  or stay signed in without MFA.
 - Sign-in answers never reveal whether an email exists. API tests live in `tests/SmartProcure.Isolation.Tests/Api` (`ApiFactory`).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
 

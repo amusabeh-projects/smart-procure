@@ -35,10 +35,32 @@ public enum SignInStatus
     InvalidCredentials,
     LockedOut,
     EmailUnconfirmed,
+
+    /// <summary>Password correct; send the code with the challenge to /auth/mfa/verify.</summary>
     MfaRequired,
+
+    /// <summary>Password correct, but this person must use MFA (an Owner or platform admin) and has not set it up yet.</summary>
+    MfaSetupRequired,
 }
 
-public sealed record SignInResult(SignInStatus Status, SessionTokens? Tokens = null);
+/// <param name="Challenge">For MfaRequired and MfaSetupRequired: a 5-minute token that only the MFA endpoints accept.</param>
+public sealed record SignInResult(SignInStatus Status, SessionTokens? Tokens = null, string? Challenge = null);
+
+public sealed record MfaSetup(string Secret, string SetupUri);
+
+/// <param name="Tokens">Set when the setup finished a sign-in (it started with a setup challenge).</param>
+public sealed record MfaEnabled(IReadOnlyList<string> RecoveryCodes, SessionTokens? Tokens);
+
+/// <summary>Encrypts secrets at rest and signs short-lived challenges (ASP.NET Data Protection).</summary>
+public interface ISecretProtector
+{
+    string Protect(string value);
+    string Unprotect(string protectedValue);
+    string ProtectFor(string purpose, string value, TimeSpan lifetime);
+
+    /// <returns>Null when the token is forged, for another purpose, or expired.</returns>
+    string? UnprotectFor(string purpose, string token);
+}
 
 public enum RefreshStatus
 {
@@ -64,6 +86,18 @@ public interface IAuthService
     Task SignOutAsync(string? refreshToken, CancellationToken ct = default);
     Task<IReadOnlyList<SessionInfo>> ListSessionsAsync(Guid userAccountId, Guid? currentSessionId, CancellationToken ct = default);
     Task<bool> RevokeSessionAsync(Guid userAccountId, Guid sessionId, CancellationToken ct = default);
+
+    /// <summary>Second step of sign-in: an authenticator code or a recovery code.</summary>
+    Task<SignInResult> VerifyMfaAsync(string challenge, string code, ClientInfo client, CancellationToken ct = default);
+
+    /// <summary>For a signed-in person (<paramref name="userAccountId"/>) or one holding a setup challenge.</summary>
+    Task<MfaSetup> StartMfaSetupAsync(Guid? userAccountId, string? setupChallenge, CancellationToken ct = default);
+
+    /// <returns>Null when the code is wrong.</returns>
+    Task<MfaEnabled?> EnableMfaAsync(Guid? userAccountId, string? setupChallenge, string code, ClientInfo client, CancellationToken ct = default);
+
+    /// <summary>Needs the password and a current code; refused for Owners and platform admins.</summary>
+    Task DisableMfaAsync(Guid userAccountId, string password, string code, CancellationToken ct = default);
 
     /// <returns>Null when the person has no active membership in that tenant (or it is suspended).</returns>
     Task<SessionTokens?> SwitchTenantAsync(Guid userAccountId, Guid currentSessionId, Guid tenantId, bool mfaUsed, ClientInfo client, CancellationToken ct = default);

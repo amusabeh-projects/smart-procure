@@ -36,6 +36,9 @@ public sealed class UserAccount : Entity
     public string SecurityStamp { get; private set; } = null!;
     public DateTime CreatedAt { get; private set; }
     public DateTime? LastSignInAt { get; private set; }
+
+    /// <summary>The last TOTP step accepted, so the same code can never be used twice.</summary>
+    public long? MfaLastTimeStep { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
     public static string Normalize(string email) => email.Trim().ToUpperInvariant();
@@ -50,6 +53,39 @@ public sealed class UserAccount : Entity
     {
         PasswordHash = newHash;
         SecurityStamp = Guid.NewGuid().ToString("N"); // invalidates refresh tokens
+    }
+
+    /// <summary>Stores a new, not yet active authenticator secret (encrypted by the caller). Replaces an unfinished setup.</summary>
+    public void StartMfaSetup(string protectedSecret)
+    {
+        if (MfaEnabled)
+        {
+            throw new DomainException("mfa.already-enabled", "Two-step sign-in is already on. Turn it off first to change the app.");
+        }
+        MfaSecretProtected = protectedSecret;
+        MfaLastTimeStep = null;
+    }
+
+    /// <summary>Turns MFA on after the first correct code from the new secret.</summary>
+    public void EnableMfa(long acceptedStep)
+    {
+        if (MfaSecretProtected is null)
+        {
+            throw new DomainException("mfa.no-setup", "Start the setup first.");
+        }
+        MfaEnabled = true;
+        MfaLastTimeStep = acceptedStep;
+        SecurityStamp = Guid.NewGuid().ToString("N");
+    }
+
+    public void AcceptMfaStep(long step) => MfaLastTimeStep = step;
+
+    public void DisableMfa()
+    {
+        MfaEnabled = false;
+        MfaSecretProtected = null;
+        MfaLastTimeStep = null;
+        SecurityStamp = Guid.NewGuid().ToString("N");
     }
 
     /// <summary>Counts a wrong password or code; the fifth in a row locks the account for 15 minutes.</summary>

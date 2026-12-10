@@ -242,6 +242,9 @@ namespace SmartProcure.Persistence.Migrations.Platform
                     b.Property<bool>("MfaEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<long?>("MfaLastTimeStep")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("MfaSecretProtected")
                         .HasMaxLength(500)
                         .IsUnicode(false)
