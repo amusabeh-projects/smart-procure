@@ -16,7 +16,7 @@ jobs:
       - run: dotnet restore SmartProcure.slnx
       - run: dotnet build SmartProcure.slnx --no-restore -c Release
       # Isolation tests start SQL Server 2022 with Testcontainers (Docker is available on ubuntu-latest).
-      - run: dotnet test SmartProcure.slnx --no-build -c Release --logger "trx;LogFilePrefix=results"
+      - run: dotnet test SmartProcure.slnx --no-build -c Release --logger "trx;LogFilePrefix=results" --logger "console;verbosity=normal"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
