@@ -90,8 +90,9 @@ if (app.Configuration.GetValue("Seed:PlatformCatalog", true))
     }
 }
 
-app.UseExceptionHandler();
+// Request logging outside the exception handler, so it logs the status actually sent (422 for a rule, not 500).
 app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
 
 if (!app.Environment.IsDevelopment())
 {
