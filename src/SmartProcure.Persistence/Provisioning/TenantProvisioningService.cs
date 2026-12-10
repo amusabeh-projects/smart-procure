@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SmartProcure.Application.Abstractions;
@@ -16,19 +15,16 @@ namespace SmartProcure.Persistence.Provisioning;
 /// The two parts run as different SQL principals (app_platform, then app_tenant), so they cannot share one
 /// transaction: the platform rows are written first and deleted again if the tenant part fails.
 /// </summary>
-public sealed partial class TenantProvisioningService(PlatformDbContext platform, IServiceScopeFactory scopes, IClock clock)
+public sealed class TenantProvisioningService(PlatformDbContext platform, IServiceScopeFactory scopes, IClock clock)
     : ITenantProvisioningService
 {
     private const string FallbackIndustry = "General";
-
-    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
-    private static partial Regex SlugPattern();
 
     public async Task<ProvisionedTenant> ProvisionAsync(ProvisionTenantRequest request, CancellationToken ct = default)
     {
         var plan = await PrepareAsync(request, ct);
 
-        var tenant = new Tenant(request.OrganizationName, request.Slug, request.BaseCurrencyCode, request.DefaultLanguage, request.TimeZone, plan.IndustryId);
+        var tenant = new Tenant(request.OrganizationName.Trim(), TenantSlug.Normalize(request.Slug), request.BaseCurrencyCode.ToUpperInvariant(), request.DefaultLanguage, request.TimeZone, plan.IndustryId);
         var now = clock.UtcNow;
         var subscription = new Subscription(tenant.Id, plan.PlanId, now, now.AddDays(plan.TrialDays > 0 ? plan.TrialDays : 365));
         platform.Tenants.Add(tenant);
@@ -56,10 +52,10 @@ public sealed partial class TenantProvisioningService(PlatformDbContext platform
     /// <summary>Everything is checked and loaded before anything is written.</summary>
     private async Task<Plan> PrepareAsync(ProvisionTenantRequest r, CancellationToken ct)
     {
-        var slug = r.Slug.Trim().ToLowerInvariant();
-        if (slug.Length is < 3 or > 63 || !SlugPattern().IsMatch(slug))
+        var slug = TenantSlug.Normalize(r.Slug);
+        if (TenantSlug.Problem(slug) is { } slugProblem)
         {
-            throw new DomainException("tenant.slug", "Use 3–63 lowercase letters, digits and single hyphens.");
+            throw new DomainException("tenant.slug", slugProblem);
         }
         if (string.IsNullOrWhiteSpace(r.OrganizationName))
         {

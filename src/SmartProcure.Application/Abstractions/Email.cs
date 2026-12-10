@@ -12,6 +12,9 @@ public enum AccountEmail
 {
     ConfirmEmail,
     ResetPassword,
+
+    /// <summary>Someone signed up with an email that already has an account.</summary>
+    AccountExists,
 }
 
 /// <summary>Renders the account emails in the person's language (English, or Arabic right-to-left).</summary>
@@ -39,4 +42,5 @@ public static class AccountEmailMessages
 {
     public const string EmailConfirmationRequested = "EmailConfirmationRequested";
     public const string PasswordResetRequested = "PasswordResetRequested";
+    public const string AccountExistsNotice = "AccountExistsNotice";
 }

@@ -45,6 +45,22 @@ public sealed class AccountEmailTemplates : IAccountEmailTemplates
             "الرابط صالح لمدة ساعة واحدة ولمرة واحدة. ستُسجَّل خارج حسابك على جميع الأجهزة.",
             "إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة المرور كما هي.",
             "إذا لم يعمل الزر، افتح هذا الرابط:"),
+        [(AccountEmail.AccountExists, "en")] = new(
+            "You already have a SmartProcure account",
+            "You already have an account",
+            "Someone just tried to sign up with this email address. You already have an account, so nothing was created.",
+            "Sign in",
+            "Forgot your password? Use \"Forgot password\" on the sign-in page.",
+            "If this was not you, you can ignore this email: your account is unchanged.",
+            "If the button does not work, open this link:"),
+        [(AccountEmail.AccountExists, "ar")] = new(
+            "لديك حساب في SmartProcure بالفعل",
+            "لديك حساب بالفعل",
+            "حاول شخص ما التسجيل باستخدام هذا البريد الإلكتروني. لديك حساب بالفعل، لذلك لم يُنشأ حساب جديد.",
+            "تسجيل الدخول",
+            "نسيت كلمة المرور؟ استخدم \"نسيت كلمة المرور\" في صفحة تسجيل الدخول.",
+            "إذا لم يكن ذلك أنت، يمكنك تجاهل هذه الرسالة: حسابك لم يتغير.",
+            "إذا لم يعمل الزر، افتح هذا الرابط:"),
     };
 
     public EmailMessage Render(AccountEmail kind, string language, string to, string link)

@@ -22,6 +22,7 @@ public sealed class ApiFactory(SqlServerFixture db) : WebApplicationFactory<Prog
         builder.UseSetting("Auth:SignInPerMinute", "1000"); // the tests sign in many times from one address
         builder.UseSetting("Auth:RefreshReuseGraceSeconds", "0"); // a reused token is theft at once
         builder.UseSetting("Auth:EmailPerHour", "1000");
+        builder.UseSetting("Auth:RegisterPerHour", "1000");
         builder.UseSetting("App:PublicUrl", "https://app.test");
         builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
     }
