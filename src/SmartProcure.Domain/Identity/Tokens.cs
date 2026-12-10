@@ -132,6 +132,13 @@ public sealed class VerificationToken : Entity
     public DateTime ExpiresAt { get; private set; }
     public DateTime? UsedAt { get; private set; }
 
+    /// <summary>A newer link of the same kind was sent: this one stops working.</summary>
+    public void Void(DateTime now) => UsedAt ??= now;
+
+    public static readonly TimeSpan EmailConfirmLifetime = TimeSpan.FromHours(48);
+    public static readonly TimeSpan PasswordResetLifetime = TimeSpan.FromHours(1);
+    public static readonly TimeSpan InviteLifetime = TimeSpan.FromDays(7);
+
     public void Use(VerificationPurpose purpose, DateTime now)
     {
         if (purpose != Purpose || UsedAt is not null || now >= ExpiresAt)

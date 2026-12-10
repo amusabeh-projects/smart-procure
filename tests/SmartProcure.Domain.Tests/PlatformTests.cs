@@ -187,3 +187,16 @@ public class TotpTests
         Assert.Throws<DomainException>(() => account.StartMfaSetup("again"));
     }
 }
+
+public class PasswordPolicyTests
+{
+    [Theory]
+    [InlineData("short", false)]
+    [InlineData("1234567890", false)]       // common
+    [InlineData("aaaaaaaaaaaa", false)]     // too few distinct characters
+    [InlineData("Password123", false)]      // common, any case
+    [InlineData("correct horse battery", true)]
+    [InlineData("كلمة مرور طويلة جداً", true)] // Arabic pass phrases are fine
+    public void Passwords_are_judged_by_length_and_commonness(string password, bool ok) =>
+        Assert.Equal(ok, PasswordPolicy.Problem(password) is null);
+}

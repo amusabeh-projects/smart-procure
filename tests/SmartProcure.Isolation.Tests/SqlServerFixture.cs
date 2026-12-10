@@ -324,7 +324,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
             "GRANT SELECT ON SCHEMA::procurement TO app_platform;",
             "GRANT SELECT ON SCHEMA::inventory TO app_platform;",
             "GRANT SELECT ON SCHEMA::common TO app_platform;",
-            "GRANT UPDATE ON common.OutboxMessages TO app_platform;",
+            "GRANT INSERT, UPDATE ON common.OutboxMessages TO app_platform;",
             "GRANT INSERT, UPDATE ON common.BackgroundJobRuns TO app_platform;",
         ]);
     }

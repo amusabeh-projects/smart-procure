@@ -44,7 +44,7 @@ GRANT SELECT ON SCHEMA::process TO app_platform;
 GRANT SELECT ON SCHEMA::procurement TO app_platform;
 GRANT SELECT ON SCHEMA::inventory TO app_platform;
 GRANT SELECT ON SCHEMA::common TO app_platform;
-GRANT UPDATE ON common.OutboxMessages TO app_platform;
+GRANT INSERT, UPDATE ON common.OutboxMessages TO app_platform; -- platform code (sign-up, password reset) queues emails too
 GRANT INSERT, UPDATE ON common.BackgroundJobRuns TO app_platform;
 GRANT VIEW DEFINITION TO app_platform; -- lets the startup check read sys.security_predicates
 GO
