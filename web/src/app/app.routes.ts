@@ -5,23 +5,7 @@ import { PublicLayout } from './features/shell/public-layout';
 import { ShellLayout } from './features/shell/shell-layout';
 
 export const routes: Routes = [
-  {
-    path: '',
-    component: PublicLayout,
-    children: [
-      { path: 'sign-in', canActivate: [signedOutGuard], loadComponent: () => import('./features/auth/sign-in').then((m) => m.SignIn) },
-      { path: 'sign-up', canActivate: [signedOutGuard], loadComponent: () => import('./features/auth/sign-up').then((m) => m.SignUp) },
-      { path: 'confirm-email', loadComponent: () => import('./features/auth/confirm-email').then((m) => m.ConfirmEmail) },
-      { path: 'forgot-password', loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword) },
-      { path: 'reset-password', loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPassword) },
-      { path: 'accept-invite', loadComponent: () => import('./features/auth/accept-invite').then((m) => m.AcceptInvite) },
-      {
-        path: 'select-organization',
-        canActivate: [signedInGuard],
-        loadComponent: () => import('./features/auth/select-organization').then((m) => m.SelectOrganization),
-      },
-    ],
-  },
+  // The signed-in layout comes first: both layouts sit on '' and the router takes the first that matches "/".
   {
     path: '',
     component: ShellLayout,
@@ -44,6 +28,23 @@ export const routes: Routes = [
         path: 'm/:module',
         canActivate: [onboardingGuard],
         loadComponent: () => import('./features/shell/coming-soon').then((m) => m.ComingSoon),
+      },
+    ],
+  },
+  {
+    path: '',
+    component: PublicLayout,
+    children: [
+      { path: 'sign-in', canActivate: [signedOutGuard], loadComponent: () => import('./features/auth/sign-in').then((m) => m.SignIn) },
+      { path: 'sign-up', canActivate: [signedOutGuard], loadComponent: () => import('./features/auth/sign-up').then((m) => m.SignUp) },
+      { path: 'confirm-email', loadComponent: () => import('./features/auth/confirm-email').then((m) => m.ConfirmEmail) },
+      { path: 'forgot-password', loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword) },
+      { path: 'reset-password', loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPassword) },
+      { path: 'accept-invite', loadComponent: () => import('./features/auth/accept-invite').then((m) => m.AcceptInvite) },
+      {
+        path: 'select-organization',
+        canActivate: [signedInGuard],
+        loadComponent: () => import('./features/auth/select-organization').then((m) => m.SelectOrganization),
       },
     ],
   },
