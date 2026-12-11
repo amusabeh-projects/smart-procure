@@ -143,12 +143,12 @@ public static class AccessProblems
         [ScopeForbidden] = "This record is outside the branches, departments or stores you work with.",
     };
 
-    public static Task WriteAsync(HttpContext http, int status, string code, string? title = null)
+    public static async Task WriteAsync(HttpContext http, int status, string code, string? title = null)
     {
         http.Response.StatusCode = status;
         var details = new ProblemDetails { Status = status, Title = title ?? Titles.GetValueOrDefault(code, code) };
         details.Extensions["code"] = code;
-        return http.RequestServices.GetRequiredService<IProblemDetailsService>()
+        await http.RequestServices.GetRequiredService<IProblemDetailsService>()
             .WriteAsync(new ProblemDetailsContext { HttpContext = http, ProblemDetails = details });
     }
 }
