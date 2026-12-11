@@ -131,9 +131,10 @@ app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>(); // after authentication, before authorization
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
+// /openapi/v1.json: Swagger UI in Development; the API isolation suite generates its requests from it in Testing.
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
-    app.MapOpenApi().AllowAnonymous(); // /openapi/v1.json
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
