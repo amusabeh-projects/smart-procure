@@ -20,7 +20,7 @@ import { SKIP_ERROR_TOAST } from '../../core/api/problem';
       <p class="sp-note" role="status" data-testid="reset-sent">{{ 'forgot.sent' | translate }}</p>
     } @else {
       <p class="sp-muted">{{ 'forgot.text' | translate }}</p>
-      <form (ngSubmit)="send()" class="sp-stack">
+      <form (submit)="$event.preventDefault(); send()" class="sp-stack">
         <mat-form-field>
           <mat-label>{{ 'fields.email' | translate }}</mat-label>
           <input matInput type="email" [formControl]="email" autocomplete="username" data-testid="email" />

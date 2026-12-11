@@ -29,7 +29,7 @@ import { SKIP_ERROR_TOAST } from '../../core/api/problem';
         @if (resent()) {
           <p class="sp-note" role="status">{{ 'signIn.resent' | translate }}</p>
         } @else {
-          <form (ngSubmit)="resend()" class="sp-stack">
+          <form (submit)="$event.preventDefault(); resend()" class="sp-stack">
             <mat-form-field>
               <mat-label>{{ 'fields.email' | translate }}</mat-label>
               <input matInput type="email" [formControl]="email" />

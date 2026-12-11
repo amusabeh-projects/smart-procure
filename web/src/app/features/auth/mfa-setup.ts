@@ -34,7 +34,7 @@ import { ErrorMessages } from '../../core/errors/error-messages.service';
         <p class="sp-code secret" data-testid="mfa-secret">{{ secret() }}</p>
       }
       @if (error()) { <p class="sp-form-error" role="alert">{{ error() }}</p> }
-      <form (ngSubmit)="enable()">
+      <form (submit)="$event.preventDefault(); enable()">
         <mat-form-field class="sp-full">
           <mat-label>{{ 'mfa.code' | translate }}</mat-label>
           <input matInput [formControl]="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-testid="mfa-code" />

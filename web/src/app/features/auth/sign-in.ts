@@ -52,7 +52,7 @@ type Step = 'password' | 'code' | 'setup';
         <h1>{{ 'mfa.verifyTitle' | translate }}</h1>
         <p>{{ (recovery() ? 'mfa.recoveryPrompt' : 'mfa.verifyText') | translate }}</p>
         @if (error()) { <p class="sp-form-error" role="alert">{{ error() }}</p> }
-        <form (ngSubmit)="verify()" class="sp-stack">
+        <form (submit)="$event.preventDefault(); verify()" class="sp-stack">
           <mat-form-field>
             <mat-label>{{ (recovery() ? 'mfa.recoveryCode' : 'mfa.code') | translate }}</mat-label>
             <input matInput [formControl]="code" autocomplete="one-time-code" data-testid="mfa-code" />

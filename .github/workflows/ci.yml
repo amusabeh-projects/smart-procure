@@ -59,6 +59,11 @@ jobs:
           curl -fs http://localhost:5080/health
         env:
           ASPNETCORE_ENVIRONMENT: Development
+          # Every e2e attempt (and retry) comes from one address: lift the per-IP limits for this run only.
+          Auth__SignInPerMinute: "200"
+          Auth__RegisterPerHour: "50"
+          Auth__EmailPerHour: "50"
+          Auth__LookupPerMinute: "200"
       - run: npx playwright install --with-deps chromium
         working-directory: web
       - run: npx playwright test

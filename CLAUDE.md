@@ -50,7 +50,7 @@ Phase 2 is complete.
 5. ~~Authorization~~ Done (no migration): access levels on every endpoint, `IMemberAccessStore`, module and plan gating, `IDataScope`, tenant states, pv check, `/me`.
 6. ~~Members and onboarding~~ Done (`App_0009_MemberJoinedAt`): invitations, roles, disable/enable, make-owner, plan user limit, the wizard.
 7. ~~API isolation suite~~ Done (no migration): `ApiIsolationSuiteTests` generates isolation tests 1, 2 and 5 from `/openapi/v1.json`.
-8. Angular shell — in progress: `web/` (see `web/README.md`), unit tests (Vitest) and the Playwright sign-up-to-invite run in CI.
+8. Angular shell — in progress (`/auth/slug-available` has its own `Auth:LookupPerMinute` limit, default 30): `web/` (see `web/README.md`), unit tests (Vitest) and the Playwright sign-up-to-invite run in CI.
 
 ## Angular rules (`web/`)
 - Standalone components, signals, zoneless; Angular Material 3 for every control. No tokens in browser storage.
@@ -59,6 +59,8 @@ Phase 2 is complete.
 - Map API error codes in `errors.*`. Forms showing their own errors pass `SKIP_ERROR_TOAST`.
 - Route access: `signedInGuard`, `tenantGuard`, `permissionGuard(...)`, `onboardingGuard`; buttons: `*hasPermission`.
   In async guards, `inject()` everything before the first `await`.
+- A `<form>` without `[formGroup]` must use `(submit)="$event.preventDefault(); …"`: `(ngSubmit)` only works with
+  `[formGroup]`, otherwise the browser submits and reloads the page.
 - `npm test` and `npx ng build` must pass; give `data-testid` to what `e2e/` touches. CI runs the e2e journey against
   docker-compose (SQL Server, Mailpit) and the real API.
 

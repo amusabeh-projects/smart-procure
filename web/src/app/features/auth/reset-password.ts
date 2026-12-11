@@ -22,7 +22,7 @@ import { ErrorMessages } from '../../core/errors/error-messages.service';
       <a mat-flat-button routerLink="/sign-in">{{ 'confirmEmail.signIn' | translate }}</a>
     } @else {
       @if (error()) { <p class="sp-form-error" role="alert">{{ error() }}</p> }
-      <form (ngSubmit)="save()" class="sp-stack">
+      <form (submit)="$event.preventDefault(); save()" class="sp-stack">
         <mat-form-field>
           <mat-label>{{ 'fields.newPassword' | translate }}</mat-label>
           <input matInput type="password" [formControl]="password" autocomplete="new-password" />
