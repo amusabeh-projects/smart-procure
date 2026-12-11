@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SmartProcure.Application.Abstractions;
 using SmartProcure.Domain.Common;
 
 namespace SmartProcure.API.Errors;
@@ -17,6 +18,8 @@ public sealed class ProblemExceptionHandler(IProblemDetailsService problemDetail
                 new Dictionary<string, object?> { ["errors"] = v.Errors.GroupBy(e => e.PropertyName).ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray()) }),
             DomainException d => (StatusCodes.Status422UnprocessableEntity, d.Message,
                 new Dictionary<string, object?> { ["code"] = d.Code }),
+            ForbiddenException f => (StatusCodes.Status403Forbidden, f.Message,
+                new Dictionary<string, object?> { ["code"] = f.Code }),
             DbUpdateConcurrencyException => (StatusCodes.Status412PreconditionFailed, "The record was changed by someone else. Reload and try again.", null),
             // A cross-tenant attempt is answered like a missing record, so tenant existence is not revealed.
             TenantViolationException => (StatusCodes.Status404NotFound, "Not found", null),

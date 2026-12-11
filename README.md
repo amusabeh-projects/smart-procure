@@ -46,7 +46,7 @@ dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project 
 dotnet run --project src/SmartProcure.API
 ```
 
-Try the tenancy path in Development: insert a row in `platform.Tenants`, call `POST /dev/token` with that tenant id, then `POST /api/v1/branches` and `GET /api/v1/branches` with the bearer token.
+Try it in Development: `POST /api/v1/auth/register`, open the confirmation email in Mailpit (http://localhost:8025), confirm, sign in and set up two-step sign-in, then call `GET /api/v1/me/permissions` and `GET /api/v1/branches` with the bearer token. Swagger UI is at http://localhost:5080/swagger.
 
 > **Note:** this code was written without a .NET SDK available, so it has not been compiled yet. Expect a few compiler fixes on the first build. `TreatWarningsAsErrors` is off until the first green build; turn it on in `Directory.Build.props` afterwards. Package versions in `Directory.Packages.props` should be bumped to the latest 10.0.x patches.
 

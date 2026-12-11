@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Claims;
+using SmartProcure.API.Authorization;
 using SmartProcure.Application.Abstractions;
 using SmartProcure.Domain.Common;
 
@@ -14,17 +16,30 @@ public static class SmartProcureClaims
 }
 
 /// <summary>
-/// Layer 1 of tenant isolation. The tenant comes only from the validated JWT "tid" claim.
-/// Suspended tenants are refused; read-only tenants may only read.
+/// Layer 1 of tenant isolation, and the gate before authorization (Phase 3 spec sections 1 and 6).
+/// The tenant comes only from the validated JWT "tid" claim. For endpoints that act on organization data it also
+/// applies the tenant state (Suspended 403, ReadOnly 423 on writes), loads the member's access, and refuses a token
+/// whose pv is older than the member's PermissionsVersion (401 permissions_changed, so the client refreshes).
+/// Account endpoints (sign-out, /me, sessions…) keep working in a suspended or read-only organization.
 /// </summary>
 public sealed class TenantResolutionMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext http, ITenantContextSetter setter, ITenantDirectory directory)
+    public async Task InvokeAsync(HttpContext http, ITenantContextSetter setter, ITenantDirectory directory, IMemberAccessStore accessStore,
+        CurrentAccess current)
     {
         if (http.User.Identity?.IsAuthenticated == true)
         {
+            var tenantEndpoint = http.GetEndpoint().IsTenantEndpoint();
             var raw = http.User.FindFirstValue(SmartProcureClaims.TenantId);
-            if (raw is not null)
+            if (raw is null)
+            {
+                if (tenantEndpoint)
+                {
+                    await AccessProblems.WriteAsync(http, StatusCodes.Status403Forbidden, AccessProblems.TenantRequired);
+                    return;
+                }
+            }
+            else
             {
                 if (!Guid.TryParse(raw, out var tenantId))
                 {
@@ -33,24 +48,55 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
                 }
 
                 var tenant = await directory.GetAsync(tenantId, http.RequestAborted);
-                if (tenant is null || tenant.State == TenantState.Suspended)
+                if (tenant is null)
                 {
-                    http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await AccessProblems.WriteAsync(http, StatusCodes.Status403Forbidden, AccessProblems.NoMembership);
                     return;
                 }
 
-                if (tenant.State == TenantState.ReadOnly && !HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method))
+                if (tenantEndpoint && tenant.State == TenantState.Suspended)
                 {
-                    http.Response.StatusCode = StatusCodes.Status423Locked;
+                    await AccessProblems.WriteAsync(http, StatusCodes.Status403Forbidden, AccessProblems.TenantSuspended);
+                    return;
+                }
+
+                if (tenantEndpoint && tenant.State == TenantState.ReadOnly && !IsRead(http.Request.Method))
+                {
+                    await AccessProblems.WriteAsync(http, StatusCodes.Status423Locked, AccessProblems.TenantReadOnly);
                     return;
                 }
 
                 setter.SetTenant(tenantId, tenant.State);
+
+                if (tenantEndpoint)
+                {
+                    var access = Guid.TryParse(http.User.FindFirstValue(SmartProcureClaims.MembershipId), out var membershipId)
+                        ? await accessStore.GetAsync(tenantId, membershipId, http.RequestAborted)
+                        : null;
+                    if (access is not { IsActive: true })
+                    {
+                        await AccessProblems.WriteAsync(http, StatusCodes.Status403Forbidden, AccessProblems.NoMembership);
+                        return;
+                    }
+
+                    var pv = int.TryParse(http.User.FindFirstValue(SmartProcureClaims.PermissionsVersion), NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out var version) ? version : -1;
+                    if (pv != access.PermissionsVersion)
+                    {
+                        http.Response.Headers.WWWAuthenticate = "Bearer error=\"invalid_token\", error_description=\"permissions_changed\"";
+                        await AccessProblems.WriteAsync(http, StatusCodes.Status401Unauthorized, AccessProblems.PermissionsChanged);
+                        return;
+                    }
+
+                    current.Access = access;
+                }
             }
         }
 
         await next(http);
     }
+
+    private static bool IsRead(string method) => HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method);
 }
 
 public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUser

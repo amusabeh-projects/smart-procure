@@ -1,65 +1,33 @@
-using System.Security.Claims;
-using System.Text;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
-using SmartProcure.API.Tenancy;
+using SmartProcure.API.Authorization;
 using SmartProcure.Application.Messaging;
 using SmartProcure.Application.Organizations;
+using SmartProcure.Domain.Platform;
 
 namespace SmartProcure.API.Endpoints;
 
 public static class BranchEndpoints
 {
+    public sealed record RenameBranchRequest(string NameEn, string? NameAr);
+
     public static IEndpointRouteBuilder MapBranchEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/v1/branches").RequireAuthorization();
+        var group = app.MapGroup("/api/v1/branches").WithTags("Branches");
 
         group.MapGet("/", async (IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>
         {
             var language = http.Request.Headers.AcceptLanguage.ToString().StartsWith("ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
             return Results.Ok(await dispatcher.QueryAsync(new ListBranchesQuery(language), ct));
-        });
+        }).RequirePermission(PlatformCatalog.Permissions.OrganizationBranchView);
 
         group.MapPost("/", async (CreateBranchCommand command, IDispatcher dispatcher, CancellationToken ct) =>
         {
             var id = await dispatcher.SendAsync(command, ct);
             return Results.Created($"/api/v1/branches/{id}", new { id });
-        });
+        }).RequirePermission(PlatformCatalog.Permissions.OrganizationBranchManage);
 
-        // Permission policies (Organization.Branch.Create etc.) are added in Phase 4.
-        return app;
-    }
-}
-
-public static class DevTokenEndpoint
-{
-    public sealed record DevTokenRequest(Guid UserAccountId, Guid TenantId, Guid? MembershipId);
-
-    /// <summary>Development only: issues a short-lived token so the tenancy path can be exercised before Phase 3 auth.</summary>
-    public static IEndpointRouteBuilder MapDevTokenEndpoint(this IEndpointRouteBuilder app)
-    {
-        app.MapPost("/dev/token", (DevTokenRequest request, IConfiguration configuration) =>
-        {
-            var jwt = configuration.GetSection("Jwt");
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!));
-            var claims = new List<Claim>
-            {
-                new(JwtRegisteredClaimNames.Sub, request.UserAccountId.ToString()),
-                new(SmartProcureClaims.TenantId, request.TenantId.ToString()),
-            };
-            if (request.MembershipId is { } mid) claims.Add(new Claim(SmartProcureClaims.MembershipId, mid.ToString()));
-
-            var descriptor = new SecurityTokenDescriptor
-            {
-                Issuer = jwt["Issuer"],
-                Audience = jwt["Audience"],
-                Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddMinutes(15),
-                SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256),
-            };
-
-            return Results.Ok(new { accessToken = new JsonWebTokenHandler().CreateToken(descriptor) });
-        }).AllowAnonymous();
+        group.MapPatch("/{id:guid}", async (Guid id, RenameBranchRequest request, IDispatcher dispatcher, CancellationToken ct) =>
+            await dispatcher.SendAsync(new RenameBranchCommand(id, request.NameEn, request.NameAr), ct) ? Results.NoContent() : Results.NotFound())
+            .RequirePermission(PlatformCatalog.Permissions.OrganizationBranchManage);
         return app;
     }
 }

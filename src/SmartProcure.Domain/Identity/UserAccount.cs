@@ -49,6 +49,15 @@ public sealed class UserAccount : Entity
 
     public void ConfirmEmail() => EmailConfirmed = true;
 
+    public void SetPreferredLanguage(string language)
+    {
+        if (string.IsNullOrWhiteSpace(language) || language.Length > 10)
+        {
+            throw new DomainException("account.language", "A language code is required.");
+        }
+        PreferredLanguage = language.Trim().ToLowerInvariant();
+    }
+
     public void ChangePassword(string newHash)
     {
         PasswordHash = newHash;

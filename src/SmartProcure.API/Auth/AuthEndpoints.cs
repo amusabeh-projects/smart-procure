@@ -1,3 +1,4 @@
+using SmartProcure.API.Authorization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using SmartProcure.API.Tenancy;
@@ -84,7 +85,7 @@ public static class AuthEndpoints
         {
             await service.DisableMfaAsync(UserId(user), request.Password, request.Code, ct);
             return Results.NoContent();
-        }).RequireAuthorization();
+        }).RequireSignedIn();
 
         // Self-registration: account + trial organization. The answer is the same whether or not the email already has an account.
         auth.MapPost("/register", async (RegisterRequest r, IRegistrationService service, HttpContext http, CancellationToken ct) =>
@@ -126,7 +127,7 @@ public static class AuthEndpoints
             await service.ChangePasswordAsync(UserId(user), SessionId(user), request.CurrentPassword, request.NewPassword, ct)
                 ? Results.NoContent()
                 : Problem(StatusCodes.Status400BadRequest, "auth.invalid_credentials", "The current password is incorrect."))
-            .RequireAuthorization();
+            .RequireSignedIn();
 
         auth.MapPost("/refresh", async (IAuthService service, HttpContext http, CancellationToken ct) =>
         {
@@ -153,10 +154,10 @@ public static class AuthEndpoints
         }).AllowAnonymous();
 
         auth.MapGet("/sessions", async (IAuthService service, ClaimsPrincipal user, CancellationToken ct) =>
-            Results.Ok(await service.ListSessionsAsync(UserId(user), SessionId(user), ct))).RequireAuthorization();
+            Results.Ok(await service.ListSessionsAsync(UserId(user), SessionId(user), ct))).RequireSignedIn();
 
         auth.MapDelete("/sessions/{sessionId:guid}", async (Guid sessionId, IAuthService service, ClaimsPrincipal user, CancellationToken ct) =>
-            await service.RevokeSessionAsync(UserId(user), sessionId, ct) ? Results.NoContent() : Results.NotFound()).RequireAuthorization();
+            await service.RevokeSessionAsync(UserId(user), sessionId, ct) ? Results.NoContent() : Results.NotFound()).RequireSignedIn();
 
         auth.MapPost("/switch-tenant", async (SwitchTenantRequest request, IAuthService service, ClaimsPrincipal user, HttpContext http, CancellationToken ct) =>
         {
@@ -165,7 +166,7 @@ public static class AuthEndpoints
             return tokens is null
                 ? Problem(StatusCodes.Status403Forbidden, "auth.no_membership", "You are not an active member of that organization.")
                 : Tokens(http, tokens);
-        }).RequireAuthorization();
+        }).RequireSignedIn();
 
         return app;
     }

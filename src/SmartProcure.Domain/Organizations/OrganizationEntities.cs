@@ -197,6 +197,15 @@ public sealed class OrganizationUser : AggregateRoot
     public void Disable() => Status = MemberStatus.Disabled;
     public void PermissionsChanged() => PermissionsVersion++;
 
+    public void Rename(string displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > 200)
+        {
+            throw new DomainException("member.name", "The name is required (200 characters at most).");
+        }
+        DisplayName = displayName.Trim();
+    }
+
     public void Place(Guid? defaultBranchId, Guid? departmentId, Guid? managerId)
     {
         if (managerId == Id)

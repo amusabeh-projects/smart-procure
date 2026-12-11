@@ -1,6 +1,9 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using SmartProcure.API.Authorization;
+using SmartProcure.API.Me;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using SmartProcure.API.Auth;
@@ -55,7 +58,14 @@ builder.Services
             ClockSkew = TimeSpan.FromSeconds(30),
         };
     });
-builder.Services.AddAuthorization();
+// Fail closed: an endpoint that declares no access level still needs a signed-in user (and the architecture test fails).
+builder.Services.AddAuthorization(options =>
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+builder.Services.AddScoped<IAuthorizationHandler, AccessAuthorizationHandler>();
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, ProblemAuthorizationResultHandler>();
+builder.Services.AddScoped<CurrentAccess>();
+builder.Services.AddScoped<ICurrentAccess>(sp => sp.GetRequiredService<CurrentAccess>());
+builder.Services.AddScoped<IDataScope>(sp => sp.GetRequiredService<CurrentAccess>());
 builder.Services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
 
 // Per-IP limits on the anonymous auth endpoints (Phase 3 spec, section 8); 429 with Retry-After.
@@ -101,6 +111,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection(); // local dev runs on plain http://localhost:5080
 }
 
+if (app.Environment.IsDevelopment())
+{
+    // Static Swagger UI files, served before authorization (the fallback policy would otherwise ask for a token).
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "SmartProcure API v1");
+        options.RoutePrefix = "swagger"; // http://localhost:5080/swagger
+    });
+}
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TenantResolutionMiddleware>(); // after authentication, before authorization
@@ -108,18 +128,13 @@ app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi(); // /openapi/v1.json
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/openapi/v1.json", "SmartProcure API v1");
-        options.RoutePrefix = "swagger"; // http://localhost:5080/swagger
-    });
-    app.MapDevTokenEndpoint(); // issues test tokens; never mapped outside Development
+    app.MapOpenApi().AllowAnonymous(); // /openapi/v1.json
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapBranchEndpoints();
+app.MapMeEndpoints();
 
 app.Run();
 

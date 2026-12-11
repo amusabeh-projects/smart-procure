@@ -46,8 +46,9 @@ Phase 2 is complete.
 1. ~~Sign-in core~~ Done (`Platform_0003_Auth`).
 2. ~~MFA~~ Done (`Platform_0004_Mfa`): TOTP (RFC 6238, own implementation in `Domain/Identity/Totp.cs`), recovery codes, Owner/platform-admin rule.
 3. ~~Email~~ Done (no migration): Mailpit, `IEmailSender` (SMTP / ACS), English+Arabic templates, confirm email, forgot/reset/change password.
-4. Registration — in progress (no migration): `/auth/register`, `/auth/slug-available`, Turnstile (`Captcha:SecretKey`; off when empty), daily suspension of unconfirmed trials.
-5. Authorization · 6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
+4. ~~Registration~~ Done (no migration): `/auth/register`, `/auth/slug-available`, Turnstile (`Captcha:SecretKey`; off when empty), daily suspension of unconfirmed trials.
+5. Authorization — in progress (no migration): access levels on every endpoint, `IMemberAccessStore`, module and plan gating, `IDataScope`, tenant states, pv check, `/me`.
+6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
 
 ## Auth rules
 - `IAuthService` (Persistence/Identity) is platform code on PlatformDbContext; the API owns token signing (`JwtAccessTokenIssuer`).
@@ -59,6 +60,17 @@ Phase 2 is complete.
 - Emails go through the outbox: queue `AccountEmailMessages.*` with ids only (`PlatformOutbox.EnqueueAsync` from platform code);
   `AccountEmailHandler` creates the token when sending and voids older links. Links come from `App:PublicUrl`, never the Host header.
   Locally read them in Mailpit (http://localhost:8025). Passwords: `PasswordPolicy` (10+ chars, not common).
+- Every endpoint declares exactly one access level: `AllowAnonymous()`, `RequireSignedIn()` (account endpoints, no
+  organization needed), `RequireMember()`, or `RequirePermission(PlatformCatalog.Permissions.X)`. Never check role names.
+  An architecture test (`AuthorizationTests`) fails the build otherwise; the fallback policy requires a signed-in user.
+- `TenantResolutionMiddleware` gates member/permission endpoints: Suspended 403, ReadOnly 423 on writes, inactive
+  membership 403, token pv older than `PermissionsVersion` 401 `auth.permissions_changed`. Account endpoints skip these.
+- Effective permissions come from `IMemberAccessStore` (cached 60 s): role grants (Owner = every tenant permission),
+  kept only for core modules or modules switched on in `TenantModules` and included in the current plan. After changing
+  roles, status or pv call `Invalidate(tenant, member)` and bump `PermissionsVersion`; after changing role permissions,
+  modules or the plan call `InvalidateTenant(tenant)`.
+- Handlers narrow lists with `IDataScope.For(permission)` and check records with `EnsureCovers(...)` (403 `scope.forbidden`)
+  after loading them (another tenant's record is 404). Creating shared records needs `EnsureOrganizationWide`.
 - Sign-in answers never reveal whether an email exists. API tests live in `tests/SmartProcure.Isolation.Tests/Api` (`ApiFactory`).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
 

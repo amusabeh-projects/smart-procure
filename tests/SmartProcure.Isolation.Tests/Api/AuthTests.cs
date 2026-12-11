@@ -10,6 +10,7 @@ using SmartProcure.Application.Abstractions;
 using SmartProcure.Domain.Common;
 using SmartProcure.Domain.Identity;
 using SmartProcure.Domain.Organizations;
+using SmartProcure.Domain.Platform;
 
 namespace SmartProcure.Isolation.Tests.Api;
 
@@ -201,6 +202,14 @@ public sealed class AuthTests(SqlServerFixture db) : IAsyncLifetime
             if (owner)
             {
                 var role = new Role($"OWN{Guid.NewGuid():N}"[..20], TranslatedText.Of("en", "Owner"), isSystem: true, isOwner: true);
+                app.Roles.Add(role);
+                app.UserRoleAssignments.Add(new UserRoleAssignment(member.Id, role.Id, ScopeType.Organization, null));
+            }
+            else
+            {
+                // Enough to read branches, which these tests use to prove a token is accepted.
+                var role = new Role($"VIEW{Guid.NewGuid():N}"[..20], TranslatedText.Of("en", "Viewer"), isSystem: false);
+                role.Grant(PlatformCatalog.Permissions.OrganizationBranchView);
                 app.Roles.Add(role);
                 app.UserRoleAssignments.Add(new UserRoleAssignment(member.Id, role.Id, ScopeType.Organization, null));
             }
