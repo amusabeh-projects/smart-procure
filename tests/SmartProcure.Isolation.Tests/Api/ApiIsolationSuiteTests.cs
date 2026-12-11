@@ -140,7 +140,7 @@ public sealed partial class ApiIsolationSuiteTests(SqlServerFixture db) : IAsync
                     continue;
                 }
                 var body = await response.Content.ReadAsStringAsync();
-                if (world.FindLeak(body, []) is { } leak)
+                if (world.FindLeak(body, new HashSet<string>()) is { } leak)
                 {
                     problems.Add($"GET {url} shows victim data: {leak}");
                 }
