@@ -14,6 +14,7 @@ public static class AuthEndpoints
     public const string RefreshPolicy = "auth-refresh";
     public const string EmailPolicy = "auth-email";
     public const string RegisterPolicy = "auth-register";
+    public const string LookupPolicy = "auth-lookup";
 
     public sealed record SignInRequest(string Email, string Password);
     public sealed record SwitchTenantRequest(Guid TenantId);
@@ -96,7 +97,7 @@ public static class AuthEndpoints
         }).AllowAnonymous().RequireRateLimiting(RegisterPolicy);
 
         auth.MapGet("/slug-available", async (string slug, IRegistrationService service, CancellationToken ct) =>
-            Results.Ok(await service.CheckSlugAsync(slug, ct))).AllowAnonymous().RequireRateLimiting(SignInPolicy);
+            Results.Ok(await service.CheckSlugAsync(slug, ct))).AllowAnonymous().RequireRateLimiting(LookupPolicy);
 
         // Email confirmation and password recovery. The request endpoints always answer 202, whether the email exists or not.
         auth.MapPost("/resend-confirmation", async (EmailRequest request, IAccountRecoveryService service, CancellationToken ct) =>
