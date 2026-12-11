@@ -1723,6 +1723,9 @@ namespace SmartProcure.Persistence.Migrations.App
                         .IsUnicode(true)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<DateTime?>("JoinedAt")
+                        .HasColumnType("datetime2(3)");
+
                     b.Property<Guid?>("ManagerId")
                         .HasColumnType("uniqueidentifier");
 
