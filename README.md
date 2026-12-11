@@ -38,9 +38,8 @@ Prerequisites: .NET 10 SDK, Docker Desktop.
 
 ```bash
 docker compose up -d                      # SQL Server 2022 on localhost:1433
-dotnet build SmartProcure.slnx            # fix anything the compiler reports first (see note below)
+dotnet build SmartProcure.slnx
 dotnet test SmartProcure.slnx             # domain, architecture and isolation tests (isolation needs Docker)
-./scripts/create-initial-migrations.sh    # once: Platform_0001, App_0002, App_0003_TenantSecurity
 ./scripts/migrate.sh                      # applies migrations + creates app_tenant / app_platform
 dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/SmartProcure.API
 dotnet run --project src/SmartProcure.API
@@ -48,7 +47,6 @@ dotnet run --project src/SmartProcure.API
 
 Try it in Development: `POST /api/v1/auth/register`, open the confirmation email in Mailpit (http://localhost:8025), confirm, sign in and set up two-step sign-in, then call `GET /api/v1/me/permissions` and `GET /api/v1/branches` with the bearer token. Swagger UI is at http://localhost:5080/swagger.
 
-> **Note:** this code was written without a .NET SDK available, so it has not been compiled yet. Expect a few compiler fixes on the first build. `TreatWarningsAsErrors` is off until the first green build; turn it on in `Directory.Build.props` afterwards. Package versions in `Directory.Packages.props` should be bumped to the latest 10.0.x patches.
 
 ## Production migrations
 

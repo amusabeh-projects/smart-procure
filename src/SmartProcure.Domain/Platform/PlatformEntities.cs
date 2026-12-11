@@ -35,6 +35,23 @@ public sealed class Tenant : Entity
     public DateTime CreatedAt { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 200)
+        {
+            throw new DomainException("tenant.name", "The organization name is required (200 characters at most).");
+        }
+        Name = name.Trim();
+    }
+
+    /// <summary>Onboarding step 2. The caller checks the currency against ref.Currencies and the document lock.</summary>
+    public void ChangeRegion(string baseCurrencyCode, string defaultLanguage, string timeZone)
+    {
+        BaseCurrencyCode = baseCurrencyCode.Trim().ToUpperInvariant();
+        DefaultLanguage = defaultLanguage.Trim().ToLowerInvariant();
+        TimeZone = timeZone.Trim();
+    }
+
     public void ChangeState(TenantState next)
     {
         // Lifecycle: Trial/Active -> Grace -> ReadOnly -> Suspended; reactivation allowed from any. Never deleted.

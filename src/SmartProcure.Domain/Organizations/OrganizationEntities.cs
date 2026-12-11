@@ -21,6 +21,9 @@ public sealed class Organization : AggregateRoot
     public string BaseCurrencyCode { get; private set; } = null!;
     public Guid? LogoAttachmentId { get; private set; }
 
+    /// <summary>Allowed only until the first document is saved (the caller checks).</summary>
+    public void ChangeBaseCurrency(string currencyCode) => BaseCurrencyCode = currencyCode.Trim().ToUpperInvariant();
+
     public void UpdateProfile(TranslatedText name, string? legalName, string? taxNumber)
     {
         Name = name;
@@ -151,6 +154,8 @@ public sealed class Warehouse : AggregateRoot, ISoftDeletable
     public bool IsDeleted { get; private set; }
     public DateTime? DeletedAt { get; private set; }
     public Guid? DeletedBy { get; private set; }
+
+    public void Rename(TranslatedText name) => Name = name;
 }
 
 public sealed class WarehouseLocation : AuditableTenantEntity
@@ -190,10 +195,23 @@ public sealed class OrganizationUser : AggregateRoot
     public Guid? ManagerId { get; private set; }
     public MemberStatus Status { get; private set; }
 
+    /// <summary>When the person accepted (or, for the founding owner, signed up). Null while only invited.</summary>
+    public DateTime? JoinedAt { get; private set; }
+
     /// <summary>Bumped on any role change; tokens carrying an older value are refreshed.</summary>
     public int PermissionsVersion { get; private set; }
 
     public void Activate() => Status = MemberStatus.Active;
+
+    /// <summary>The person accepted the invitation (or founded the organization).</summary>
+    public void Join(DateTime at)
+    {
+        Status = MemberStatus.Active;
+        JoinedAt ??= at;
+    }
+
+    /// <summary>Back to Invited (an enabled member who never accepted, or a resent invitation after a revoke).</summary>
+    public void Reinvite() => Status = MemberStatus.Invited;
     public void Disable() => Status = MemberStatus.Disabled;
     public void PermissionsChanged() => PermissionsVersion++;
 

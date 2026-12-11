@@ -61,12 +61,35 @@ public sealed class AccountEmailTemplates : IAccountEmailTemplates
             "نسيت كلمة المرور؟ استخدم \"نسيت كلمة المرور\" في صفحة تسجيل الدخول.",
             "إذا لم يكن ذلك أنت، يمكنك تجاهل هذه الرسالة: حسابك لم يتغير.",
             "إذا لم يعمل الزر، افتح هذا الرابط:"),
+        [(AccountEmail.Invite, "en")] = new(
+            "{org} invited you to SmartProcure",
+            "Join {org} on SmartProcure",
+            "{org} invited you to join their team on SmartProcure, where they manage purchasing and stock.",
+            "Accept invitation",
+            "The link works for 7 days.",
+            "If you were not expecting this, you can ignore this email.",
+            "If the button does not work, open this link:"),
+        [(AccountEmail.Invite, "ar")] = new(
+            "دعتك {org} إلى SmartProcure",
+            "انضم إلى {org} في SmartProcure",
+            "دعتك {org} للانضمام إلى فريقها في SmartProcure لإدارة المشتريات والمخزون.",
+            "قبول الدعوة",
+            "الرابط صالح لمدة 7 أيام.",
+            "إذا لم تكن تتوقع هذه الدعوة، يمكنك تجاهل هذه الرسالة.",
+            "إذا لم يعمل الزر، افتح هذا الرابط:"),
     };
 
-    public EmailMessage Render(AccountEmail kind, string language, string to, string link)
+    public EmailMessage Render(AccountEmail kind, string language, string to, string link, string? organization = null)
     {
         var lang = language.StartsWith("ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-        var t = Texts[(kind, lang)];
+        var raw = Texts[(kind, lang)];
+        var org = organization ?? "";
+        var t = raw with
+        {
+            Subject = raw.Subject.Replace("{org}", org),
+            Heading = raw.Heading.Replace("{org}", org),
+            Body = raw.Body.Replace("{org}", org),
+        };
         var dir = lang == "ar" ? "rtl" : "ltr";
         var align = lang == "ar" ? "right" : "left";
         var href = WebUtility.HtmlEncode(link);

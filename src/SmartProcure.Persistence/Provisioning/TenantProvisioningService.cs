@@ -169,7 +169,7 @@ public sealed class TenantProvisioningService(PlatformDbContext platform, IServi
                 db.Roles.Add(role);
             }
             var owner = new OrganizationUser(r.OwnerUserAccountId, r.OwnerDisplayName);
-            owner.Activate();
+            owner.Join(now);
             owner.Place(branch.Id, null, null);
             db.OrganizationUsers.Add(owner);
             db.UserRoleAssignments.Add(new UserRoleAssignment(owner.Id, roles.Values.Single(x => x.IsOwner).Id, ScopeType.Organization, null));
