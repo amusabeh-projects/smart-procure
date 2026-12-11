@@ -238,7 +238,7 @@ public sealed class AuthorizationTests(SqlServerFixture db) : IAsyncLifetime
         var first = await NewOrganizationAsync("MAIN");
         var second = await NewOrganizationAsync("MAIN");
         var member = await AddMemberAsync(first.TenantId, [P.OrganizationBranchView]);
-        await AddMemberAsync(second.TenantId, [], email: member.Email);
+        await AddMemberAsync(second.TenantId, [P.OrganizationBranchView], email: member.Email); // sign-in may pick either
         var client = await SignedInAsync(member);
         var tid = Guid.Parse(new JsonWebToken(client.DefaultRequestHeaders.Authorization!.Parameter).Claims.Single(c => c.Type == "tid").Value);
 
