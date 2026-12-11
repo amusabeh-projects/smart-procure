@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAccountRecoveryService, AccountRecoveryService>();
+        services.AddScoped<IRegistrationService, RegistrationService>();
         services.AddScoped<IOutboxHandler, AccountEmailHandler>();
         return services;
     }

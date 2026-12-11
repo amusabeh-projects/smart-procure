@@ -200,3 +200,20 @@ public class PasswordPolicyTests
     public void Passwords_are_judged_by_length_and_commonness(string password, bool ok) =>
         Assert.Equal(ok, PasswordPolicy.Problem(password) is null);
 }
+
+public class TenantSlugTests
+{
+    [Theory]
+    [InlineData("acme", true)]
+    [InlineData("al-nakheel-cafe", true)]
+    [InlineData("ab", false)]          // too short
+    [InlineData("acme--cafe", false)]  // double hyphen
+    [InlineData("-acme", false)]
+    [InlineData("api", false)]         // reserved
+    [InlineData("مطعم", false)]        // ASCII only (it becomes a web address)
+    public void Slugs_follow_the_rules(string slug, bool ok) =>
+        Assert.Equal(ok, TenantSlug.Problem(TenantSlug.Normalize(slug)) is null);
+
+    [Fact]
+    public void Slugs_are_normalized_to_lower_case() => Assert.Equal("acme", TenantSlug.Normalize("  ACME "));
+}

@@ -5,6 +5,7 @@ using SmartProcure.Application.Abstractions;
 using SmartProcure.Infrastructure.Email;
 using SmartProcure.Infrastructure.Identity;
 using SmartProcure.Infrastructure.Outbox;
+using SmartProcure.Infrastructure.Registration;
 using SmartProcure.Infrastructure.Tenancy;
 
 namespace SmartProcure.Infrastructure;
@@ -41,7 +42,9 @@ public static class DependencyInjection
             ? new AcsEmailSender(sp.GetRequiredService<IConfiguration>())
             : new SmtpEmailSender(sp.GetRequiredService<IConfiguration>()));
         services.AddSingleton<ITenantConnectionResolver, ConfigurationConnectionResolver>();
+        services.AddHttpClient<ICaptchaVerifier, TurnstileCaptchaVerifier>(c => c.Timeout = TimeSpan.FromSeconds(10));
         services.AddHostedService<OutboxWorker>();
+        services.AddHostedService<UnconfirmedSignupWorker>();
         return services;
     }
 }

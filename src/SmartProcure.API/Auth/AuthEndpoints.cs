@@ -12,6 +12,7 @@ public static class AuthEndpoints
     public const string SignInPolicy = "auth-sign-in";
     public const string RefreshPolicy = "auth-refresh";
     public const string EmailPolicy = "auth-email";
+    public const string RegisterPolicy = "auth-register";
 
     public sealed record SignInRequest(string Email, string Password);
     public sealed record SwitchTenantRequest(Guid TenantId);
@@ -23,6 +24,8 @@ public static class AuthEndpoints
     public sealed record MfaDisableRequest(string Password, string Code);
     public sealed record MfaEnabledResponse(IReadOnlyList<string> RecoveryCodes, TokenResponse? Session);
     public sealed record EmailRequest(string Email);
+    public sealed record RegisterRequest(string Name, string Email, string Password, string OrganizationName, string Slug,
+        string IndustryCode, string CountryCode, string? TimeZone, string? CaptchaToken);
     public sealed record TokenRequest(string Token);
     public sealed record ResetPasswordRequest(string Token, string NewPassword);
     public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
@@ -82,6 +85,17 @@ public static class AuthEndpoints
             await service.DisableMfaAsync(UserId(user), request.Password, request.Code, ct);
             return Results.NoContent();
         }).RequireAuthorization();
+
+        // Self-registration: account + trial organization. The answer is the same whether or not the email already has an account.
+        auth.MapPost("/register", async (RegisterRequest r, IRegistrationService service, HttpContext http, CancellationToken ct) =>
+        {
+            await service.RegisterAsync(new RegistrationRequest(r.Name, r.Email, r.Password, r.OrganizationName, r.Slug, r.IndustryCode,
+                r.CountryCode, r.TimeZone, r.CaptchaToken, http.Connection.RemoteIpAddress?.ToString()), ct);
+            return Results.Accepted(value: new { status = "confirmation_sent" });
+        }).AllowAnonymous().RequireRateLimiting(RegisterPolicy);
+
+        auth.MapGet("/slug-available", async (string slug, IRegistrationService service, CancellationToken ct) =>
+            Results.Ok(await service.CheckSlugAsync(slug, ct))).AllowAnonymous().RequireRateLimiting(SignInPolicy);
 
         // Email confirmation and password recovery. The request endpoints always answer 202, whether the email exists or not.
         auth.MapPost("/resend-confirmation", async (EmailRequest request, IAccountRecoveryService service, CancellationToken ct) =>

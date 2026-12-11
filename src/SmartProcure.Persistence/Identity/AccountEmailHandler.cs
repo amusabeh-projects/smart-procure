@@ -14,13 +14,21 @@ public sealed class AccountEmailHandler(PlatformDbContext db, IEmailSender sende
     IConfiguration configuration) : IOutboxHandler
 {
     public bool CanHandle(string type) =>
-        type is AccountEmailMessages.EmailConfirmationRequested or AccountEmailMessages.PasswordResetRequested;
+        type is AccountEmailMessages.EmailConfirmationRequested or AccountEmailMessages.PasswordResetRequested or AccountEmailMessages.AccountExistsNotice;
 
     public async Task HandleAsync(OutboxEnvelope message, CancellationToken ct)
     {
         var userAccountId = JsonDocument.Parse(message.Payload).RootElement.GetProperty("userAccountId").GetGuid();
         var account = await db.UserAccounts.SingleOrDefaultAsync(a => a.Id == userAccountId, ct);
         if (account is null) return;
+
+        // Links are built from configuration, never from a request's Host header.
+        var baseUrl = (configuration["App:PublicUrl"] ?? "http://localhost:4200").TrimEnd('/');
+        if (message.Type == AccountEmailMessages.AccountExistsNotice)
+        {
+            await sender.SendAsync(templates.Render(AccountEmail.AccountExists, account.PreferredLanguage, account.Email, $"{baseUrl}/sign-in"), ct);
+            return;
+        }
 
         var (purpose, kind, lifetime, path) = message.Type == AccountEmailMessages.EmailConfirmationRequested
             ? (VerificationPurpose.EmailConfirm, AccountEmail.ConfirmEmail, VerificationToken.EmailConfirmLifetime, "confirm-email")
@@ -36,8 +44,6 @@ public sealed class AccountEmailHandler(PlatformDbContext db, IEmailSender sende
         db.VerificationTokens.Add(new VerificationToken(account.Id, purpose, TokenHash.Of(raw), now, now + lifetime));
         await db.SaveChangesAsync(ct);
 
-        // Links are built from configuration, never from a request's Host header.
-        var baseUrl = (configuration["App:PublicUrl"] ?? "http://localhost:4200").TrimEnd('/');
         var link = $"{baseUrl}/{path}?token={Uri.EscapeDataString(raw)}";
         await sender.SendAsync(templates.Render(kind, account.PreferredLanguage, account.Email, link), ct);
     }
