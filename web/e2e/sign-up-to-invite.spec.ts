@@ -43,6 +43,7 @@ for (const lang of ['en', 'ar'] as const) {
     await page.getByTestId('mfa-enable').click();
     await expect(page.getByTestId('recovery-codes').locator('li')).toHaveCount(10);
     await page.getByTestId('recovery-done').click();
+    await expect(page).toHaveURL(/:4200\/$/);
 
     // 4. The dashboard asks to finish setting up; the wizard saves the profile, skips to the team step and invites.
     const finish = page.getByTestId('finish-setup');
