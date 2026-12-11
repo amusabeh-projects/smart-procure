@@ -65,6 +65,11 @@ jobs:
         working-directory: web
         env:
           NG_CLI_ANALYTICS: "false"
+      - name: Show what the failing pages and the API saw
+        if: failure()
+        run: |
+          for f in web/test-results/*/error-context.md; do echo "=== $f"; head -80 "$f"; done || true
+          echo "=== api.log (warnings and errors)"; grep -E "WRN|ERR|responded 4|responded 5" api.log | tail -60 || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
