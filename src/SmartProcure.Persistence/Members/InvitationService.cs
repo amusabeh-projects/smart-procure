@@ -26,7 +26,8 @@ public sealed class InvitationService(PlatformDbContext platform, IServiceScopeF
 
     public async Task<Guid> AcceptAsync(string token, Guid? signedInAccountId, AcceptInvitation request, CancellationToken ct = default)
     {
-        var found = await FindAsync(token, ct) ?? throw Invalid();
+        var found = await FindAsync(token, ct);
+        if (found is null) throw Invalid();
         var (link, account, tenant) = found.Value;
 
         if (account.HasPassword)
