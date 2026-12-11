@@ -38,7 +38,7 @@ Prerequisites: .NET 10 SDK, Docker Desktop.
 
 ```bash
 docker compose up -d                      # SQL Server 2022 on localhost:1433
-dotnet build SmartProcure.slnx            # fix anything the compiler reports first (see note below)
+dotnet build SmartProcure.slnx
 dotnet test SmartProcure.slnx             # domain, architecture and isolation tests (isolation needs Docker)
 ./scripts/migrate.sh                      # applies migrations + creates app_tenant / app_platform
 dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/SmartProcure.API
