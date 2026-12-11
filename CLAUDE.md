@@ -48,8 +48,9 @@ Phase 2 is complete.
 3. ~~Email~~ Done (no migration): Mailpit, `IEmailSender` (SMTP / ACS), English+Arabic templates, confirm email, forgot/reset/change password.
 4. ~~Registration~~ Done (no migration): `/auth/register`, `/auth/slug-available`, Turnstile (`Captcha:SecretKey`; off when empty), daily suspension of unconfirmed trials.
 5. ~~Authorization~~ Done (no migration): access levels on every endpoint, `IMemberAccessStore`, module and plan gating, `IDataScope`, tenant states, pv check, `/me`.
-6. Members and onboarding — in progress (`App_0009_MemberJoinedAt`): invitations, roles, disable/enable, make-owner, plan user limit, the wizard.
-7. API isolation suite · 8. Angular shell.
+6. ~~Members and onboarding~~ Done (`App_0009_MemberJoinedAt`): invitations, roles, disable/enable, make-owner, plan user limit, the wizard.
+7. API isolation suite — in progress (no migration): `ApiIsolationSuiteTests` generates isolation tests 1, 2 and 5 from `/openapi/v1.json`.
+8. Angular shell.
 
 ## Auth rules
 - `IAuthService` (Persistence/Identity) is platform code on PlatformDbContext; the API owns token signing (`JwtAccessTokenIssuer`).
@@ -80,6 +81,10 @@ Phase 2 is complete.
   `MemberInvited` outbox messages carry the membership id; `MemberInviteEmailHandler` creates the 7-day link and voids older ones.
 - Onboarding (`IOnboardingService`) progress is `onboarding.completedSteps` = `{"value":[…]}`; step 1 cannot be skipped;
   step 4 calls `InvalidateTenant`. API JSON writes enums as names (`JsonStringEnumConverter`); requests accept names or numbers.
+- `ApiIsolationSuiteTests` probes every organization endpoint (from `/openapi/v1.json`, served in Development and
+  Testing) with another organization's ids and a body `tenantId`, then compares a checksum of every victim row. A new
+  endpoint is covered automatically; keep request and response DTOs typed (not raw `HttpRequest` bodies) so the
+  generator sees their schemas, and name row ids `id` in responses.
 - Sign-in answers never reveal whether an email exists. API tests live in `tests/SmartProcure.Isolation.Tests/Api` (`ApiFactory`).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
 
