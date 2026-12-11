@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using SmartProcure.API.Authorization;
@@ -22,7 +21,7 @@ public static class OnboardingEndpoints
             .RequirePermission(P.OrganizationSettingsManage);
 
         onboarding.MapPut("/{step:int}", async (int step, bool? skip, HttpRequest request, IOnboardingService service,
-            IOptions<JsonOptions> json, CancellationToken ct) =>
+            IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions> json, CancellationToken ct) =>
         {
             var options = json.Value.SerializerOptions;
             try
