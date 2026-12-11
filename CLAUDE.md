@@ -47,8 +47,9 @@ Phase 2 is complete.
 2. ~~MFA~~ Done (`Platform_0004_Mfa`): TOTP (RFC 6238, own implementation in `Domain/Identity/Totp.cs`), recovery codes, Owner/platform-admin rule.
 3. ~~Email~~ Done (no migration): Mailpit, `IEmailSender` (SMTP / ACS), English+Arabic templates, confirm email, forgot/reset/change password.
 4. ~~Registration~~ Done (no migration): `/auth/register`, `/auth/slug-available`, Turnstile (`Captcha:SecretKey`; off when empty), daily suspension of unconfirmed trials.
-5. Authorization — in progress (no migration): access levels on every endpoint, `IMemberAccessStore`, module and plan gating, `IDataScope`, tenant states, pv check, `/me`.
-6. Members and onboarding · 7. API isolation suite · 8. Angular shell.
+5. ~~Authorization~~ Done (no migration): access levels on every endpoint, `IMemberAccessStore`, module and plan gating, `IDataScope`, tenant states, pv check, `/me`.
+6. Members and onboarding — in progress (`App_0009_MemberJoinedAt`): invitations, roles, disable/enable, make-owner, plan user limit, the wizard.
+7. API isolation suite · 8. Angular shell.
 
 ## Auth rules
 - `IAuthService` (Persistence/Identity) is platform code on PlatformDbContext; the API owns token signing (`JwtAccessTokenIssuer`).
@@ -71,6 +72,14 @@ Phase 2 is complete.
   modules or the plan call `InvalidateTenant(tenant)`.
 - Handlers narrow lists with `IDataScope.For(permission)` and check records with `EnsureCovers(...)` (403 `scope.forbidden`)
   after loading them (another tenant's record is 404). Creating shared records needs `EnsureOrganizationWide`.
+- Members (`IMemberService`): you grant only permissions and scopes you hold; the Owner role is never granted by
+  invitation (only `make-owner`, Owner only, target needs MFA); at least one active owner stays; Invited + Active count
+  against the plan's Users limit (`IPlanLimits`; no current plan = no limit); disabling bumps pv and revokes refresh tokens
+  for that tenant only. Enabling someone who never joined (`JoinedAt` null) makes them Invited again with a new link.
+- Invitation tokens travel in request bodies (`/auth/invitations/preview`, `/accept`), never in URL paths (request logs).
+  `MemberInvited` outbox messages carry the membership id; `MemberInviteEmailHandler` creates the 7-day link and voids older ones.
+- Onboarding (`IOnboardingService`) progress is `onboarding.completedSteps` = `{"value":[…]}`; step 1 cannot be skipped;
+  step 4 calls `InvalidateTenant`. API JSON writes enums as names (`JsonStringEnumConverter`); requests accept names or numbers.
 - Sign-in answers never reveal whether an email exists. API tests live in `tests/SmartProcure.Isolation.Tests/Api` (`ApiFactory`).
 After each schema: regenerate the security script, add a migration, extend the isolation tests.
 

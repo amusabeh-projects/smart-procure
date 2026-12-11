@@ -15,12 +15,15 @@ public enum AccountEmail
 
     /// <summary>Someone signed up with an email that already has an account.</summary>
     AccountExists,
+
+    /// <summary>An organization invited this email (needs the organization's name).</summary>
+    Invite,
 }
 
 /// <summary>Renders the account emails in the person's language (English, or Arabic right-to-left).</summary>
 public interface IAccountEmailTemplates
 {
-    EmailMessage Render(AccountEmail kind, string language, string to, string link);
+    EmailMessage Render(AccountEmail kind, string language, string to, string link, string? organization = null);
 }
 
 /// <summary>Email confirmation and password recovery (Phase 3 spec sections 2 and 10). Never reveals whether an email exists.</summary>

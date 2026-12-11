@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using SmartProcure.API.Authorization;
 using SmartProcure.API.Me;
+using SmartProcure.API.Members;
+using SmartProcure.API.Onboarding;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using SmartProcure.API.Auth;
@@ -29,6 +31,9 @@ builder.Services.AddInfrastructure();
 builder.Services.AddPersistence(builder.Configuration);
 
 builder.Services.AddHttpContextAccessor();
+// Enums as names in responses ("Invited", "Branch"); requests may send names or numbers.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
 var jwt = builder.Configuration.GetSection("Jwt");
@@ -135,6 +140,8 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapBranchEndpoints();
 app.MapMeEndpoints();
+app.MapMemberEndpoints();
+app.MapOnboardingEndpoints();
 
 app.Run();
 
