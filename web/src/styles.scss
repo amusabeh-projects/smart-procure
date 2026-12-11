@@ -1,0 +1,78 @@
+@use '@angular/material' as mat;
+
+// SmartProcure theme: Material 3, a calm blue, system fonts that cover Latin and Arabic script.
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+      theme-type: light,
+    ),
+    typography: (
+      plain-family: ('Segoe UI', 'SF Pro Text', system-ui, Tahoma, 'Geeza Pro', 'Noto Sans Arabic', Arial, sans-serif),
+      brand-family: ('Segoe UI', 'SF Pro Display', system-ui, Tahoma, 'Geeza Pro', 'Noto Sans Arabic', Arial, sans-serif),
+    ),
+    density: 0,
+  ));
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+// Logical properties everywhere, so Arabic (dir="rtl") mirrors the layout without extra rules.
+.sp-page {
+  max-inline-size: 1100px;
+  margin-inline: auto;
+  padding-block: 24px;
+  padding-inline: 24px;
+}
+
+.sp-page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-end: 16px;
+
+  h1 { font: var(--mat-sys-headline-small); margin: 0; flex: 1; }
+}
+
+.sp-stack { display: flex; flex-direction: column; gap: 8px; }
+.sp-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.sp-row > mat-form-field { flex: 1 1 220px; }
+.sp-full { inline-size: 100%; }
+.sp-spacer { flex: 1; }
+.sp-muted { color: var(--mat-sys-on-surface-variant); }
+
+.sp-form-error {
+  color: var(--mat-sys-error);
+  background: var(--mat-sys-error-container);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+}
+
+.sp-note {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+}
+
+.sp-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  direction: ltr;
+  unicode-bidi: embed;
+  letter-spacing: 0.05em;
+}
+
+.sp-error-toast { --mat-snack-bar-container-color: var(--mat-sys-error-container); --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container); }
+
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }

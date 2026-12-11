@@ -1,6 +1,6 @@
 # SmartProcure – rules for Claude Code
 
-Multi-tenant procurement and inventory SaaS. .NET 10, EF Core 10, SQL Server / Azure SQL, Angular (Phase 3+).
+Multi-tenant procurement and inventory SaaS. .NET 10, EF Core 10, SQL Server / Azure SQL, Angular 22 in `web/` (Phase 3+).
 
 ## Specs (source of truth)
 - Phase 1 Architecture & Analysis v1.3 (approved): https://claude.ai/artifact/LrYAatVtdrCd62t13WizmH
@@ -49,8 +49,18 @@ Phase 2 is complete.
 4. ~~Registration~~ Done (no migration): `/auth/register`, `/auth/slug-available`, Turnstile (`Captcha:SecretKey`; off when empty), daily suspension of unconfirmed trials.
 5. ~~Authorization~~ Done (no migration): access levels on every endpoint, `IMemberAccessStore`, module and plan gating, `IDataScope`, tenant states, pv check, `/me`.
 6. ~~Members and onboarding~~ Done (`App_0009_MemberJoinedAt`): invitations, roles, disable/enable, make-owner, plan user limit, the wizard.
-7. API isolation suite — in progress (no migration): `ApiIsolationSuiteTests` generates isolation tests 1, 2 and 5 from `/openapi/v1.json`.
-8. Angular shell.
+7. ~~API isolation suite~~ Done (no migration): `ApiIsolationSuiteTests` generates isolation tests 1, 2 and 5 from `/openapi/v1.json`.
+8. Angular shell — in progress: `web/` (see `web/README.md`), unit tests (Vitest) and the Playwright sign-up-to-invite run in CI.
+
+## Angular rules (`web/`)
+- Standalone components, signals, zoneless; Angular Material 3 for every control. No tokens in browser storage.
+- Every string is a translation key present in both `core/i18n/en.ts` and `ar.ts` (a unit test compares them).
+  CSS logical properties only, so Arabic (`dir="rtl"`) mirrors without extra rules.
+- Map API error codes in `errors.*`. Forms showing their own errors pass `SKIP_ERROR_TOAST`.
+- Route access: `signedInGuard`, `tenantGuard`, `permissionGuard(...)`, `onboardingGuard`; buttons: `*hasPermission`.
+  In async guards, `inject()` everything before the first `await`.
+- `npm test` and `npx ng build` must pass; give `data-testid` to what `e2e/` touches. CI runs the e2e journey against
+  docker-compose (SQL Server, Mailpit) and the real API.
 
 ## Auth rules
 - `IAuthService` (Persistence/Identity) is platform code on PlatformDbContext; the API owns token signing (`JwtAccessTokenIssuer`).
