@@ -158,12 +158,13 @@ public sealed partial class OnboardingService(AppDbContext app, PlatformDbContex
     public async Task SaveModulesAsync(OnboardingModules modules, CancellationToken ct = default)
     {
         var inPlan = await limits.ModulesAsync(TenantId, ct);
-        var known = TenantModules().ToDictionary(m => m.Code, StringComparer.Ordinal);
+        var known = TenantModules().ToDictionary(m => m.Code, StringComparer.OrdinalIgnoreCase); // clients may camel-case the keys
         var rows = await app.TenantModules.ToListAsync(ct);
 
-        foreach (var (code, on) in modules.Modules ?? new Dictionary<string, bool>())
+        foreach (var (key, on) in modules.Modules ?? new Dictionary<string, bool>())
         {
-            if (!known.TryGetValue(code, out var spec)) throw new DomainException("module.unknown", $"There is no module {code}.");
+            if (!known.TryGetValue(key, out var spec)) throw new DomainException("module.unknown", $"There is no module {key}.");
+            var code = spec.Code;
             if (spec.IsCore)
             {
                 if (!on) throw new DomainException("module.core", $"{code} is always on.");
