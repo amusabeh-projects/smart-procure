@@ -45,7 +45,13 @@ dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project 
 dotnet run --project src/SmartProcure.API
 ```
 
-Try it in Development: `POST /api/v1/auth/register`, open the confirmation email in Mailpit (http://localhost:8025), confirm, sign in and set up two-step sign-in, then call `GET /api/v1/me/permissions` and `GET /api/v1/branches` with the bearer token. Swagger UI is at http://localhost:5080/swagger.
+Then the web app, in a second terminal (see `web/README.md`):
+
+```bash
+cd web && npm install && npm start     # http://localhost:4200
+```
+
+Open http://localhost:4200, sign up, and open the confirmation email in Mailpit (http://localhost:8025). The API's Swagger UI is at http://localhost:5080/swagger.
 
 
 ## Production migrations

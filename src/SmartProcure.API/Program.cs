@@ -83,6 +83,8 @@ builder.Services.AddRateLimiter(options =>
         return ValueTask.CompletedTask;
     };
     options.AddPolicy(AuthEndpoints.SignInPolicy, http => PerIpPerMinute(http, builder.Configuration.GetValue("Auth:SignInPerMinute", 10)));
+    // The sign-up form checks the web address as the person types: its own, more generous budget than sign-in.
+    options.AddPolicy(AuthEndpoints.LookupPolicy, http => PerIpPerMinute(http, builder.Configuration.GetValue("Auth:LookupPerMinute", 30)));
     options.AddPolicy(AuthEndpoints.RefreshPolicy, http => PerIpPerMinute(http, builder.Configuration.GetValue("Auth:RefreshPerMinute", 60)));
     options.AddPolicy(AuthEndpoints.RegisterPolicy, http => RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Auth:RegisterPerHour", 5), Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
