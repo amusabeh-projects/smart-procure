@@ -1,5 +1,0 @@
-{
-  "extends": "../tsconfig.json",
-  "compilerOptions": { "module": "ESNext", "moduleResolution": "bundler", "types": ["node"] },
-  "include": ["./**/*.ts"]
-}
