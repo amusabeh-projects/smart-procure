@@ -1,0 +1,6 @@
+h1 { font: var(--mat-sys-headline-small); margin-block: 0 16px; }
+h2 { font: var(--mat-sys-title-large); margin-block: 0 8px; }
+.links { display: flex; justify-content: space-between; margin-block-start: 16px; }
+.links a { color: var(--mat-sys-primary); }
+.qr { display: block; margin-inline: auto; margin-block: 8px 16px; }
+.secret { text-align: center; font-size: 1.05rem; word-break: break-all; }

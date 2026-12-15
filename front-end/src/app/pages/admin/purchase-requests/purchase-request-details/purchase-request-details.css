@@ -1,0 +1,3 @@
+.details { margin-block-start: 16px; }
+.sp-total { padding-inline: 16px; }
+.file { display: block; color: var(--mat-sys-primary); text-decoration: none; margin-block: 4px; }

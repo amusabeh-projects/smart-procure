@@ -1,0 +1,72 @@
+<div class="sp-page">
+  <div class="sp-page-header">
+    <h1>{{ 'account.title' | translate }}</h1>
+  </div>
+
+  @if (model) {
+  <div class="sp-stack-lg">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>{{ 'account.profile' | translate }}</mat-card-title>
+        <mat-card-subtitle>{{ model.email }} · {{ model.organizationName }} · {{ model.roleName }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <form (ngSubmit)="save()" class="sp-card-form">
+          <div class="sp-row">
+            <mat-form-field>
+              <mat-label>{{ 'fields.displayName' | translate }}</mat-label>
+              <input matInput name="fullName" [(ngModel)]="model.fullName" maxlength="200" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.phone' | translate }}</mat-label>
+              <input matInput name="phone" [(ngModel)]="model.phone" maxlength="50" dir="ltr" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.language' | translate }}</mat-label>
+              <mat-select name="preferredLanguage" [(ngModel)]="model.preferredLanguage">
+                <mat-option value="en">English</mat-option>
+                <mat-option value="ar">العربية</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="sp-form-actions">
+            <button mat-flat-button type="submit">{{ 'common.save' | translate }}</button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>{{ 'account.password' | translate }}</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (passwordError) { <p class="sp-form-error" role="alert">{{ passwordError }}</p> }
+        <form (ngSubmit)="changePassword()" class="sp-card-form">
+          <div class="sp-row">
+            <mat-form-field>
+              <mat-label>{{ 'fields.currentPassword' | translate }}</mat-label>
+              <input matInput type="password" name="currentPassword" [(ngModel)]="password.currentPassword" autocomplete="current-password" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.newPassword' | translate }}</mat-label>
+              <input matInput type="password" name="newPassword" [(ngModel)]="password.newPassword" autocomplete="new-password" />
+              <mat-hint>{{ 'fields.passwordHint' | translate }}</mat-hint>
+            </mat-form-field>
+          </div>
+          <div class="sp-form-actions">
+            <button mat-flat-button type="submit" [disabled]="!password.currentPassword || !password.newPassword">
+              {{ 'account.changePassword' | translate }}
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>{{ 'account.mfa' | translate }}</mat-card-title>
+        <mat-card-subtitle>{{ (model.mfaEnabled ? 'account.mfaOn' : 'account.mfaOff') | translate }}</mat-card-subtitle>
+      </mat-card-header>
+    </mat-card>
+  </div>
+  }
+</div>

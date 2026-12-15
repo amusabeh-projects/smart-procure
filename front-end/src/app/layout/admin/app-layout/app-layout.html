@@ -1,0 +1,10 @@
+<mat-sidenav-container class="container">
+  <mat-sidenav #nav [mode]="handset() ? 'over' : 'side'" [opened]="!handset()" class="nav">
+    <app-sidebar (navigated)="handset() && nav.close()" />
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <app-top-navbar [handset]="handset()" (menu)="nav.toggle()" />
+    <main><router-outlet /></main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

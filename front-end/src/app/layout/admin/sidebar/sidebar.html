@@ -1,0 +1,21 @@
+<div class="brand">SmartProcure</div>
+<mat-nav-list>
+  @for (item of mainItems; track item.path) {
+    <a mat-list-item [routerLink]="item.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive"
+       [routerLinkActiveOptions]="{ exact: !!item.exact }" (click)="navigated.emit()">
+      <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+      <span matListItemTitle>{{ item.label | translate }}</span>
+    </a>
+  }
+  @if (settingsItems.length) {
+    <mat-divider />
+    <div mat-subheader>{{ 'nav.settings' | translate }}</div>
+    @for (item of settingsItems; track item.path) {
+      <a mat-list-item [routerLink]="item.path" routerLinkActive #rla2="routerLinkActive" [activated]="rla2.isActive"
+         (click)="navigated.emit()">
+        <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+        <span matListItemTitle>{{ item.label | translate }}</span>
+      </a>
+    }
+  }
+</mat-nav-list>

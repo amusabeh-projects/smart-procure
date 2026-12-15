@@ -1,0 +1,15 @@
+<h2 mat-dialog-title>{{ data.title | translate: data.params }}</h2>
+<mat-dialog-content>
+  <p>{{ data.message | translate: data.params }}</p>
+  @if (data.withReason) {
+    <mat-form-field class="sp-full">
+      <mat-label>{{ (data.reasonRequired ? 'common.reason' : 'common.comment') | translate }}</mat-label>
+      <textarea matInput rows="3" [(ngModel)]="reason" maxlength="1000"></textarea>
+    </mat-form-field>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button [mat-dialog-close]="undefined">{{ 'common.cancel' | translate }}</button>
+  <button mat-flat-button [disabled]="data.reasonRequired && !reason.trim()" [mat-dialog-close]="{ reason: reason.trim() }"
+          data-testid="confirm">{{ data.confirm | translate: data.params }}</button>
+</mat-dialog-actions>

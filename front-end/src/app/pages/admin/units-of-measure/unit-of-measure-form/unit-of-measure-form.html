@@ -1,0 +1,33 @@
+<div class="sp-page">
+  <a mat-button class="sp-back" [routerLink]="['/admin/units-of-measure']"><mat-icon>arrow_back</mat-icon>{{ 'unitOfMeasure.title' | translate }}</a>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>{{ (isEdit ? 'unitOfMeasure.edit' : 'unitOfMeasure.add') | translate }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+      <form (ngSubmit)="save()" class="sp-card-form">
+        <div class="sp-row">
+      <mat-form-field>
+        <mat-label>{{ 'fields.code' | translate }}</mat-label>
+        <input matInput type="text" maxlength="20" name="code" [(ngModel)]="model.code" class="sp-code" dir="ltr" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.name' | translate }}</mat-label>
+        <input matInput type="text" maxlength="100" name="name" [(ngModel)]="model.name" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.nameAr' | translate }}</mat-label>
+        <input matInput type="text" maxlength="100" name="nameAr" [(ngModel)]="model.nameAr" dir="rtl" />
+      </mat-form-field>
+      <mat-slide-toggle name="isActive" [(ngModel)]="model.isActive">{{ 'common.active' | translate }}</mat-slide-toggle>
+        </div>
+        <div class="sp-form-actions">
+          <a mat-button [routerLink]="['/admin/units-of-measure']">{{ 'common.cancel' | translate }}</a>
+          <button mat-flat-button type="submit" [disabled]="busy" data-testid="save">{{ 'common.save' | translate }}</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

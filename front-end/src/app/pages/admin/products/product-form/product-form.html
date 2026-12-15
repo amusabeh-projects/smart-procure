@@ -1,0 +1,65 @@
+<div class="sp-page">
+  <a mat-button class="sp-back" [routerLink]="['/admin/products']"><mat-icon>arrow_back</mat-icon>{{ 'product.title' | translate }}</a>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>{{ (isEdit ? 'product.edit' : 'product.add') | translate }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+      <form (ngSubmit)="save()" class="sp-card-form">
+        <div class="sp-row">
+      <mat-form-field>
+        <mat-label>{{ 'fields.sku' | translate }}</mat-label>
+        <input matInput type="text" maxlength="50" name="sku" [(ngModel)]="model.sku" class="sp-code" dir="ltr" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.name' | translate }}</mat-label>
+        <input matInput type="text" maxlength="300" name="name" [(ngModel)]="model.name" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.nameAr' | translate }}</mat-label>
+        <input matInput type="text" maxlength="300" name="nameAr" [(ngModel)]="model.nameAr" dir="rtl" />
+      </mat-form-field>
+      <mat-form-field class="sp-full">
+        <mat-label>{{ 'fields.description' | translate }}</mat-label>
+        <textarea matInput rows="3" maxlength="2000" name="description" [(ngModel)]="model.description"></textarea>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.barcode' | translate }}</mat-label>
+        <input matInput type="text" maxlength="100" name="barcode" [(ngModel)]="model.barcode" dir="ltr" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.categoryId' | translate }}</mat-label>
+        <mat-select name="categoryId" [(ngModel)]="model.categoryId" required>
+          @for (o of productCategories; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.unitOfMeasureId' | translate }}</mat-label>
+        <mat-select name="unitOfMeasureId" [(ngModel)]="model.unitOfMeasureId" required>
+          @for (o of unitsOfMeasure; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.minimumStock' | translate }}</mat-label>
+        <input matInput type="number" min="0" step="0.0001" name="minimumStock" [(ngModel)]="model.minimumStock" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.reorderQuantity' | translate }}</mat-label>
+        <input matInput type="number" min="0" step="0.0001" name="reorderQuantity" [(ngModel)]="model.reorderQuantity" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.lastPurchasePrice' | translate }}</mat-label>
+        <input matInput type="number" min="0" step="0.0001" name="lastPurchasePrice" [(ngModel)]="model.lastPurchasePrice" />
+      </mat-form-field>
+      <mat-slide-toggle name="isActive" [(ngModel)]="model.isActive">{{ 'common.active' | translate }}</mat-slide-toggle>
+        </div>
+        <div class="sp-form-actions">
+          <a mat-button [routerLink]="['/admin/products']">{{ 'common.cancel' | translate }}</a>
+          <button mat-flat-button type="submit" [disabled]="busy" data-testid="save">{{ 'common.save' | translate }}</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

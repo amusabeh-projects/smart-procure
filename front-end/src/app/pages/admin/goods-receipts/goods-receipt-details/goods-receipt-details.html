@@ -1,0 +1,29 @@
+<div class="sp-page">
+  <a mat-button class="sp-back" [routerLink]="['/admin/goods-receipts']"><mat-icon>arrow_back</mat-icon>{{ 'receipts.title' | translate }}</a>
+
+  @if (receipt) {
+  <div class="sp-page-header">
+    <h1>{{ 'receipts.single' | translate }} <span class="sp-code">{{ receipt.number }}</span></h1>
+  </div>
+  <p class="sp-muted">
+    <a class="sp-code" [routerLink]="['/admin/purchase-orders/details', receipt.purchaseOrderId]">{{ receipt.purchaseOrderNumber }}</a>
+    · {{ receipt.supplierName }} · {{ receipt.warehouseName }} · {{ receipt.receivedAt | date:'medium' }} · {{ receipt.receivedByName }}
+  </p>
+
+  <div class="sp-table-wrap">
+    <table mat-table [dataSource]="receipt.lines" class="sp-table">
+      <ng-container matColumnDef="product">
+        <th mat-header-cell *matHeaderCellDef>{{ 'fields.productId' | translate }}</th>
+        <td mat-cell *matCellDef="let line">{{ line.productName }}<div class="sp-muted sp-small sp-code">{{ line.productSku }}</div></td>
+      </ng-container>
+      <ng-container matColumnDef="quantity">
+        <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'fields.quantity' | translate }}</th>
+        <td mat-cell *matCellDef="let line" class="sp-num">{{ line.quantity | number:'1.0-4' }}</td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
+    </table>
+    @if (receipt.notes) { <p class="notes">{{ receipt.notes }}</p> }
+  </div>
+  }
+</div>

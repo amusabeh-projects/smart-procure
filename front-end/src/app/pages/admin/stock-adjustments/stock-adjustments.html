@@ -1,0 +1,68 @@
+<div class="sp-page">
+  <div class="sp-page-header">
+    <h1>{{ 'adjustments.title' | translate }}</h1>
+    <a mat-flat-button [routerLink]="['/admin/stock-adjustments/create']" data-testid="create">
+      <mat-icon>add</mat-icon>{{ 'adjustments.add' | translate }}
+    </a>
+  </div>
+
+  <div class="sp-row">
+    <mat-form-field>
+      <mat-label>{{ 'common.search' | translate }}</mat-label>
+      <input matInput [(ngModel)]="searchText" (ngModelChange)="filter()" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.warehouseId' | translate }}</mat-label>
+      <mat-select [(ngModel)]="warehouseId" (ngModelChange)="filter()">
+        <mat-option [value]="null">{{ 'common.all' | translate }}</mat-option>
+        @for (o of warehouses; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.reasonId' | translate }}</mat-label>
+      <mat-select [(ngModel)]="reasonId" (ngModelChange)="filter()">
+        <mat-option [value]="null">{{ 'common.all' | translate }}</mat-option>
+        @for (o of reasons; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="sp-table-wrap">
+    <table mat-table [dataSource]="items" class="sp-table" data-testid="list">
+    <ng-container matColumnDef="number">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.number' | translate }}</th>
+      <td mat-cell *matCellDef="let item"><span class="sp-code">{{ item.number }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="warehouse">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.warehouseId' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.warehouseName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="reason">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.reasonId' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.reasonName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.date' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.adjustedAt | date:'short' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="by">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.user' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.adjustedByName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let item" class="sp-num">
+        <a mat-icon-button [routerLink]="['/admin/stock-adjustments/details', item.id]" [attr.aria-label]="'common.open' | translate">
+          <mat-icon class="sp-chevron">chevron_right</mat-icon>
+        </a>
+      </td>
+    </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" class="sp-click" [routerLink]="['/admin/stock-adjustments/details', row.id]"></tr>
+    </table>
+    @if (!items.length) { <p class="sp-muted sp-empty">{{ 'common.noRecords' | translate }}</p> }
+    <mat-paginator [length]="totalCount" [pageIndex]="currentPage - 1" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50]"
+                   (page)="onPage($event)"></mat-paginator>
+  </div>
+</div>

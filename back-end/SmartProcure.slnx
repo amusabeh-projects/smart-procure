@@ -1,0 +1,25 @@
+<Solution>
+  <Project Path="../front-end/SmartProcure.Web.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="SmartProcure.API/SmartProcure.API.csproj">
+    <BuildDependency Project="SmartProcure.Application/SmartProcure.Application.csproj" />
+    <BuildDependency Project="SmartProcure.Domain/SmartProcure.Domain.csproj" />
+    <BuildDependency Project="SmartProcure.Infrastructure/SmartProcure.Infrastructure.csproj" />
+    <BuildDependency Project="SmartProcure.Shared/SmartProcure.Shared.csproj" />
+  </Project>
+  <Project Path="SmartProcure.Application/SmartProcure.Application.csproj">
+    <BuildDependency Project="SmartProcure.Domain/SmartProcure.Domain.csproj" />
+    <BuildDependency Project="SmartProcure.Infrastructure/SmartProcure.Infrastructure.csproj" />
+    <BuildDependency Project="SmartProcure.Shared/SmartProcure.Shared.csproj" />
+  </Project>
+  <Project Path="SmartProcure.Domain/SmartProcure.Domain.csproj">
+    <BuildDependency Project="SmartProcure.Shared/SmartProcure.Shared.csproj" />
+  </Project>
+  <Project Path="SmartProcure.Infrastructure/SmartProcure.Infrastructure.csproj">
+    <BuildDependency Project="SmartProcure.Domain/SmartProcure.Domain.csproj" />
+    <BuildDependency Project="SmartProcure.Shared/SmartProcure.Shared.csproj" />
+  </Project>
+  <Project Path="SmartProcure.Shared/SmartProcure.Shared.csproj" />
+</Solution>

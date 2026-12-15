@@ -1,0 +1,4 @@
+h1 { font: var(--mat-sys-headline-small); margin-block: 0 8px; }
+.bad { color: var(--mat-sys-error); }
+.links { margin-block-start: 16px; }
+.links a { color: var(--mat-sys-primary); }

@@ -1,0 +1,66 @@
+<div class="sp-page">
+  @if (order) {
+  <a mat-button class="sp-back" [routerLink]="['/admin/purchase-orders/details', order.id]"><mat-icon>arrow_back</mat-icon><span class="sp-code">{{ order.number }}</span></a>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>{{ 'receipts.add' | translate }}</mat-card-title>
+      <mat-card-subtitle><span class="sp-code">{{ order.number }}</span> · {{ order.supplierName }} · {{ order.warehouseName }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+      <form (ngSubmit)="save()" class="sp-card-form">
+        <div class="sp-row">
+          <mat-form-field>
+            <mat-label>{{ 'fields.receivedAt' | translate }}</mat-label>
+            <input matInput name="receivedAt" [matDatepicker]="receivedAt" [(ngModel)]="model.receivedAt" />
+            <mat-datepicker-toggle matIconSuffix [for]="receivedAt" />
+            <mat-datepicker #receivedAt />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'fields.notes' | translate }}</mat-label>
+            <input matInput name="notes" maxlength="2000" [(ngModel)]="model.notes" />
+          </mat-form-field>
+        </div>
+
+        <div class="sp-table-wrap">
+          <table mat-table [dataSource]="model.lines" class="sp-table sp-lines">
+            <ng-container matColumnDef="product">
+              <th mat-header-cell *matHeaderCellDef>{{ 'fields.productId' | translate }}</th>
+              <td mat-cell *matCellDef="let line">{{ line.productName }}<div class="sp-muted sp-small sp-code">{{ line.productSku }}</div></td>
+            </ng-container>
+            <ng-container matColumnDef="ordered">
+              <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'receipts.ordered' | translate }}</th>
+              <td mat-cell *matCellDef="let line" class="sp-num">{{ line.ordered | number:'1.0-4' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="received">
+              <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'receipts.alreadyReceived' | translate }}</th>
+              <td mat-cell *matCellDef="let line" class="sp-num">{{ line.alreadyReceived | number:'1.0-4' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="remaining">
+              <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'receipts.remaining' | translate }}</th>
+              <td mat-cell *matCellDef="let line" class="sp-num">{{ line.remaining | number:'1.0-4' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="now">
+              <th mat-header-cell *matHeaderCellDef>{{ 'receipts.receiveNow' | translate }}</th>
+              <td mat-cell *matCellDef="let line; let i = index">
+                <mat-form-field>
+                  <input matInput type="number" min="0" [max]="line.remaining" step="0.0001" [name]="'quantity' + i"
+                         [disabled]="line.remaining <= 0" [(ngModel)]="line.quantity" />
+                </mat-form-field>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
+          </table>
+        </div>
+
+        <div class="sp-form-actions">
+          <a mat-button [routerLink]="['/admin/purchase-orders/details', order.id]">{{ 'common.cancel' | translate }}</a>
+          <button mat-flat-button type="submit" [disabled]="busy" data-testid="post">{{ 'receipts.post' | translate }}</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+  }
+</div>
