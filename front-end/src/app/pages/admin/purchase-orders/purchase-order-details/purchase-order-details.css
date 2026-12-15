@@ -1,0 +1,4 @@
+.details { margin-block-start: 16px; }
+.sp-total { padding-inline: 16px; }
+.notes { white-space: pre-line; }
+dd a { color: var(--mat-sys-primary); text-decoration: none; }

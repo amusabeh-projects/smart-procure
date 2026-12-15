@@ -1,0 +1,81 @@
+<div class="sp-page">
+  <a mat-button class="sp-back" [routerLink]="['/admin/purchase-requests']"><mat-icon>arrow_back</mat-icon>{{ 'requests.title' | translate }}</a>
+
+  @if (request) {
+  <div class="sp-page-header">
+    <h1>{{ 'requests.single' | translate }} <span class="sp-code">{{ request.number }}</span></h1>
+    <span class="sp-status" [ngClass]="statusClass(request.statusId)" data-testid="status">{{ request.statusName }}</span>
+  </div>
+
+  <div class="sp-actions">
+    @if (canSubmit) { <button mat-flat-button type="button" (click)="submit()" data-testid="submit"><mat-icon>send</mat-icon>{{ 'requests.submit' | translate }}</button> }
+    @if (canDecide) {
+      <button mat-flat-button type="button" (click)="approve()" data-testid="approve"><mat-icon>check</mat-icon>{{ 'requests.approve' | translate }}</button>
+      <button mat-stroked-button type="button" (click)="reject()" data-testid="reject"><mat-icon>close</mat-icon>{{ 'requests.reject' | translate }}</button>
+    }
+    @if (canOrder) {
+      <a mat-flat-button [routerLink]="['/admin/purchase-orders/create']" [queryParams]="{ purchaseRequestId: request.id }">
+        <mat-icon>add_shopping_cart</mat-icon>{{ 'requests.createOrder' | translate }}</a>
+    }
+    @if (canEdit) { <a mat-stroked-button [routerLink]="['/admin/purchase-requests/edit', request.id]"><mat-icon>edit</mat-icon>{{ 'common.edit' | translate }}</a> }
+    @if (canCancel) { <button mat-button type="button" (click)="cancelRequest()">{{ 'requests.cancel' | translate }}</button> }
+    @if (canDelete) { <button mat-button type="button" (click)="delete()"><mat-icon>delete</mat-icon>{{ 'common.delete' | translate }}</button> }
+  </div>
+
+  <div class="sp-two-cols details">
+    <div class="sp-table-wrap">
+      <table mat-table [dataSource]="request.lines" class="sp-table">
+        <ng-container matColumnDef="product">
+          <th mat-header-cell *matHeaderCellDef>{{ 'fields.productId' | translate }}</th>
+          <td mat-cell *matCellDef="let line">{{ line.productName }}<div class="sp-muted sp-small sp-code">{{ line.productSku }}</div></td>
+        </ng-container>
+        <ng-container matColumnDef="quantity">
+          <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'fields.quantity' | translate }}</th>
+          <td mat-cell *matCellDef="let line" class="sp-num">{{ line.quantity | number:'1.0-4' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="price">
+          <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'fields.estimatedUnitPrice' | translate }}</th>
+          <td mat-cell *matCellDef="let line" class="sp-num">{{ line.estimatedUnitPrice | number:'1.0-2' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'fields.total' | translate }}</th>
+          <td mat-cell *matCellDef="let line" class="sp-num">{{ line.quantity * line.estimatedUnitPrice | number:'1.0-2' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="notes">
+          <th mat-header-cell *matHeaderCellDef>{{ 'fields.notes' | translate }}</th>
+          <td mat-cell *matCellDef="let line">{{ line.notes }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
+      </table>
+      <div class="sp-total">{{ 'fields.estimatedTotal' | translate }}: {{ request.estimatedTotal | number:'1.0-2' }}</div>
+    </div>
+
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <dl class="sp-dl">
+          <dt>{{ 'fields.requester' | translate }}</dt><dd>{{ request.requesterName }}</dd>
+          <dt>{{ 'fields.branchId' | translate }}</dt><dd>{{ request.branchName }}</dd>
+          <dt>{{ 'fields.departmentId' | translate }}</dt><dd>{{ request.departmentName || '—' }}</dd>
+          <dt>{{ 'fields.priorityId' | translate }}</dt><dd>{{ request.priorityName }}</dd>
+          <dt>{{ 'fields.requiredDate' | translate }}</dt><dd>{{ (request.requiredDate | date) || '—' }}</dd>
+          <dt>{{ 'fields.createdAt' | translate }}</dt><dd>{{ request.createdAt | date:'medium' }}</dd>
+          @if (request.submittedAt) { <dt>{{ 'requests.submittedAt' | translate }}</dt><dd>{{ request.submittedAt | date:'medium' }}</dd> }
+          @if (request.approvedByName) { <dt>{{ 'requests.decidedBy' | translate }}</dt><dd>{{ request.approvedByName }} · {{ request.approvedAt | date:'short' }}</dd> }
+          @if (request.statusReason) { <dt>{{ 'common.comment' | translate }}</dt><dd>{{ request.statusReason }}</dd> }
+        </dl>
+        @if (request.justification) {
+          <div class="sp-section-title">{{ 'fields.justification' | translate }}</div>
+          <p>{{ request.justification }}</p>
+        }
+        @if (request.savedAttachments?.length) {
+          <div class="sp-section-title">{{ 'common.attachments' | translate }}</div>
+          @for (file of request.savedAttachments; track file.id) {
+            <a href="#" class="file" (click)="download(file); $event.preventDefault()"><mat-icon inline>description</mat-icon> {{ file.name }}</a>
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+  }
+</div>

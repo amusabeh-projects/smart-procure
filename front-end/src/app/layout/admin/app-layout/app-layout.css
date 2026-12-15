@@ -1,0 +1,3 @@
+.container { min-height: 100vh; }
+.nav { inline-size: 248px; border-inline-end: 1px solid var(--mat-sys-outline-variant); }
+@media print { .nav { display: none; } }

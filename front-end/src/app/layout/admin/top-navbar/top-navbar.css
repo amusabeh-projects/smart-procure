@@ -1,0 +1,6 @@
+.bar { position: sticky; top: 0; z-index: 2; background: var(--mat-sys-surface); border-block-end: 1px solid var(--mat-sys-outline-variant); gap: 4px; }
+.org { display: inline-flex; align-items: center; gap: 8px; font: var(--mat-sys-title-small); padding-inline: 8px; color: var(--mat-sys-primary); }
+.org-name { max-inline-size: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who { padding: 8px 16px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+.who-name { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface); }
+@media print { .bar { display: none; } }

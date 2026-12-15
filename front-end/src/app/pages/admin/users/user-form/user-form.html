@@ -1,0 +1,76 @@
+<div class="sp-page">
+  <a mat-button class="sp-back" [routerLink]="['/admin/users']"><mat-icon>arrow_back</mat-icon>{{ 'members.title' | translate }}</a>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>{{ (isEdit ? 'members.edit' : 'members.add') | translate }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+      <form (ngSubmit)="save()" class="sp-card-form">
+        <div class="sp-row">
+          <mat-form-field>
+            <mat-label>{{ 'fields.displayName' | translate }}</mat-label>
+            <input matInput name="fullName" [(ngModel)]="model.fullName" maxlength="200" required />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'fields.email' | translate }}</mat-label>
+            <input matInput type="email" name="email" [(ngModel)]="model.email" maxlength="256" dir="ltr" [readonly]="isEdit" required />
+          </mat-form-field>
+        </div>
+        <div class="sp-row">
+          <mat-form-field>
+            <mat-label>{{ (isEdit ? 'members.newPasswordOptional' : 'members.temporaryPassword') | translate }}</mat-label>
+            <input matInput type="password" name="password" [(ngModel)]="model.password" autocomplete="new-password" />
+            <mat-hint>{{ 'members.passwordEmailed' | translate }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'fields.phone' | translate }}</mat-label>
+            <input matInput name="phone" [(ngModel)]="model.phone" maxlength="50" dir="ltr" />
+          </mat-form-field>
+        </div>
+        <div class="sp-row">
+          <mat-form-field>
+            <mat-label>{{ 'members.role' | translate }}</mat-label>
+            <mat-select name="roleId" [(ngModel)]="model.roleId" [disabled]="isOwner">
+              @for (o of roles; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'fields.status' | translate }}</mat-label>
+            <mat-select name="statusId" [(ngModel)]="model.statusId" [disabled]="isOwner">
+              @for (o of statuses; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="sp-row">
+          <mat-form-field>
+            <mat-label>{{ 'members.defaultBranch' | translate }}</mat-label>
+            <mat-select name="branchId" [(ngModel)]="model.branchId">
+              <mat-option [value]="null">—</mat-option>
+              @for (o of branches; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'fields.departmentId' | translate }}</mat-label>
+            <mat-select name="departmentId" [(ngModel)]="model.departmentId">
+              <mat-option [value]="null">—</mat-option>
+              @for (o of departments; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'fields.language' | translate }}</mat-label>
+            <mat-select name="preferredLanguage" [(ngModel)]="model.preferredLanguage">
+              <mat-option value="en">English</mat-option>
+              <mat-option value="ar">العربية</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="sp-form-actions">
+          <a mat-button [routerLink]="['/admin/users']">{{ 'common.cancel' | translate }}</a>
+          <button mat-flat-button type="submit" [disabled]="busy" data-testid="save">{{ 'common.save' | translate }}</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

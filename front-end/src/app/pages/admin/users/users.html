@@ -1,0 +1,75 @@
+<div class="sp-page">
+  <div class="sp-page-header">
+    <h1>{{ 'members.title' | translate }}</h1>
+    <a mat-flat-button [routerLink]="['/admin/users/create']" data-testid="create">
+      <mat-icon>add</mat-icon>{{ 'members.add' | translate }}
+    </a>
+  </div>
+
+  <div class="sp-row">
+    <mat-form-field>
+      <mat-label>{{ 'common.search' | translate }}</mat-label>
+      <input matInput [(ngModel)]="searchText" (ngModelChange)="filter()" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.roleId' | translate }}</mat-label>
+      <mat-select [(ngModel)]="roleId" (ngModelChange)="filter()">
+        <mat-option [value]="null">{{ 'common.all' | translate }}</mat-option>
+        @for (o of roles; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.status' | translate }}</mat-label>
+      <mat-select [(ngModel)]="statusId" (ngModelChange)="filter()">
+        <mat-option [value]="null">{{ 'common.all' | translate }}</mat-option>
+        <mat-option [value]="1">{{ 'status.Active' | translate }}</mat-option>
+        <mat-option [value]="2">{{ 'status.Disabled' | translate }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="sp-table-wrap">
+    <table mat-table [dataSource]="items" class="sp-table" data-testid="list">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>{{ 'members.name' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.fullName }}@if (item.roleId === 1) { <span class="sp-badge">{{ 'roles.Owner' | translate }}</span> }<div class="sp-muted sp-small" dir="ltr">{{ item.email }}</div></td>
+    </ng-container>
+    <ng-container matColumnDef="role">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.roleId' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.roleName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="branch">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.branchId' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.branchName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="lastLogin">
+      <th mat-header-cell *matHeaderCellDef>{{ 'members.lastSignIn' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.lastLoginAt | date:'short' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.status' | translate }}</th>
+      <td mat-cell *matCellDef="let item"><span class="sp-status" [class.good]="item.statusId === 1">{{ item.statusName }}</span>@if (item.mfaEnabled) { <mat-icon class="mfa" [title]="'members.mfaOn' | translate">verified_user</mat-icon> }</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let item" class="sp-num">
+        @if (canManage) {
+          <button mat-icon-button type="button" [matMenuTriggerFor]="actions" [attr.aria-label]="'common.actions' | translate">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #actions="matMenu">
+            <a mat-menu-item [routerLink]="['/admin/users/edit', item.id]"><mat-icon>edit</mat-icon><span>{{ 'common.edit' | translate }}</span></a>
+            <button mat-menu-item type="button" (click)="deactivate(item)"><mat-icon>person_off</mat-icon><span>{{ 'members.disable' | translate }}</span></button>
+          </mat-menu>
+        }
+      </td>
+    </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+    @if (!items.length) { <p class="sp-muted sp-empty">{{ 'common.noRecords' | translate }}</p> }
+    <mat-paginator [length]="totalCount" [pageIndex]="currentPage - 1" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50]"
+                   (page)="onPage($event)"></mat-paginator>
+  </div>
+</div>

@@ -1,0 +1,76 @@
+<div class="sp-page">
+  <a mat-button class="sp-back" [routerLink]="['/admin/suppliers']"><mat-icon>arrow_back</mat-icon>{{ 'supplier.title' | translate }}</a>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>{{ (isEdit ? 'supplier.edit' : 'supplier.add') | translate }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+      <form (ngSubmit)="save()" class="sp-card-form">
+        <div class="sp-row">
+      <mat-form-field>
+        <mat-label>{{ 'fields.code' | translate }}</mat-label>
+        <input matInput type="text" maxlength="20" name="code" [(ngModel)]="model.code" class="sp-code" dir="ltr" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.name' | translate }}</mat-label>
+        <input matInput type="text" maxlength="300" name="name" [(ngModel)]="model.name" required />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.nameAr' | translate }}</mat-label>
+        <input matInput type="text" maxlength="300" name="nameAr" [(ngModel)]="model.nameAr" dir="rtl" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.contactPerson' | translate }}</mat-label>
+        <input matInput type="text" maxlength="200" name="contactPerson" [(ngModel)]="model.contactPerson" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.email' | translate }}</mat-label>
+        <input matInput type="email" maxlength="256" name="email" [(ngModel)]="model.email" dir="ltr" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.phone' | translate }}</mat-label>
+        <input matInput type="text" maxlength="50" name="phone" [(ngModel)]="model.phone" dir="ltr" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.taxNumber' | translate }}</mat-label>
+        <input matInput type="text" maxlength="50" name="taxNumber" [(ngModel)]="model.taxNumber" dir="ltr" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.address' | translate }}</mat-label>
+        <input matInput type="text" maxlength="500" name="address" [(ngModel)]="model.address" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.countryId' | translate }}</mat-label>
+        <mat-select name="countryId" [(ngModel)]="model.countryId">
+            <mat-option [value]="null">—</mat-option>
+          @for (o of countries; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.paymentTermId' | translate }}</mat-label>
+        <mat-select name="paymentTermId" [(ngModel)]="model.paymentTermId">
+            <mat-option [value]="null">—</mat-option>
+          @for (o of paymentTerms; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.statusId' | translate }}</mat-label>
+        <mat-select name="statusId" [(ngModel)]="model.statusId" required>
+          @for (o of supplierStatuses; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field class="sp-full">
+        <mat-label>{{ 'fields.notes' | translate }}</mat-label>
+        <textarea matInput rows="3" maxlength="2000" name="notes" [(ngModel)]="model.notes"></textarea>
+      </mat-form-field>
+        </div>
+        <div class="sp-form-actions">
+          <a mat-button [routerLink]="['/admin/suppliers']">{{ 'common.cancel' | translate }}</a>
+          <button mat-flat-button type="submit" [disabled]="busy" data-testid="save">{{ 'common.save' | translate }}</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

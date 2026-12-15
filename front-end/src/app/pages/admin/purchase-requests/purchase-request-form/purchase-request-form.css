@@ -1,0 +1,2 @@
+.attachment { display: flex; align-items: center; justify-content: space-between; max-inline-size: 480px; }
+.attachment a { color: var(--mat-sys-primary); text-decoration: none; }

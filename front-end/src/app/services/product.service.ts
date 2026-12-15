@@ -1,0 +1,40 @@
+import { HttpClient } from "@angular/common/http";
+import { Injectable } from "@angular/core";
+import { environment } from "../../environments/environment";
+import { APIRoutes } from "../shared/constants/api-routes";
+import { ApiResponse } from "../shared/models/response";
+import { Observable } from "rxjs";
+import { PagedResponseDTO } from "../shared/models/paged-response";
+import { BaseService } from "../shared/services/base.service";
+import { PagedQuery } from "../shared/models/paged-query";
+import { ProductDTO } from "../models/product/product";
+
+@Injectable({ providedIn: 'root' })
+export class ProductService extends BaseService {
+    private readonly apiUrl = `${environment.baseUrl}/${APIRoutes.Product}`;
+
+    constructor(private http: HttpClient) {
+        super();
+    }
+
+    getAll(PagedQuery: PagedQuery): Observable<ApiResponse<PagedResponseDTO<ProductDTO[]>>> {
+        const params = this.buildParams(PagedQuery);
+        return this.http.get<ApiResponse<PagedResponseDTO<ProductDTO[]>>>(this.apiUrl, { params });
+    }
+
+    getById(id: number): Observable<ApiResponse<ProductDTO>> {
+        return this.http.get<ApiResponse<ProductDTO>>(`${this.apiUrl}/${id}`);
+    }
+
+    create(entity: ProductDTO): Observable<ApiResponse<ProductDTO>> {
+        return this.http.post<ApiResponse<ProductDTO>>(this.apiUrl, entity);
+    }
+
+    update(entity: ProductDTO): Observable<ApiResponse<ProductDTO>> {
+        return this.http.put<ApiResponse<ProductDTO>>(this.apiUrl, entity);
+    }
+
+    delete(id: number): Observable<ApiResponse<boolean>> {
+        return this.http.delete<ApiResponse<boolean>>(`${this.apiUrl}/${id}`);
+    }
+}

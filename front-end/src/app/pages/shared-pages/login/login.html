@@ -1,0 +1,59 @@
+@switch (step) {
+  @case ('password') {
+    <h1>{{ 'signIn.title' | translate }}</h1>
+    @if (error) { <p class="sp-form-error" role="alert" data-testid="form-error">{{ error }}</p> }
+    <form (ngSubmit)="signIn()" class="sp-stack">
+      <mat-form-field>
+        <mat-label>{{ 'fields.email' | translate }}</mat-label>
+        <input matInput type="email" name="email" [(ngModel)]="model.email" required autocomplete="username" data-testid="email" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'fields.password' | translate }}</mat-label>
+        <input matInput type="password" name="password" [(ngModel)]="model.password" required autocomplete="current-password" data-testid="password" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="!model.email || !model.password || busy" data-testid="sign-in">
+        {{ 'signIn.submit' | translate }}
+      </button>
+    </form>
+    <p class="links">
+      <a routerLink="/signup">{{ 'signIn.noAccount' | translate }}</a>
+    </p>
+  }
+
+  @case ('code') {
+    <h1>{{ 'mfa.verifyTitle' | translate }}</h1>
+    <p>{{ 'mfa.verifyText' | translate }}</p>
+    @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+    <form (ngSubmit)="verify()" class="sp-stack">
+      <mat-form-field>
+        <mat-label>{{ 'mfa.code' | translate }}</mat-label>
+        <input matInput name="code" [(ngModel)]="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" data-testid="mfa-code" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="code.trim().length !== 6 || busy" data-testid="mfa-verify">
+        {{ 'mfa.verify' | translate }}
+      </button>
+    </form>
+    <button mat-button type="button" (click)="backToPassword()">{{ 'mfa.back' | translate }}</button>
+  }
+
+  @case ('setup') {
+    <p class="sp-note">{{ 'mfa.requiredForOwners' | translate }}</p>
+    <h2>{{ 'mfa.setupTitle' | translate }}</h2>
+    <p>{{ 'mfa.setupText' | translate }}</p>
+    @if (qr) { <img class="qr" [src]="qr" [alt]="'mfa.qrAlt' | translate" width="200" height="200" /> }
+    @if (secret) {
+      <p class="sp-muted">{{ 'mfa.manual' | translate }}</p>
+      <p class="sp-code secret" data-testid="mfa-secret">{{ secret }}</p>
+    }
+    @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+    <form (ngSubmit)="verify()">
+      <mat-form-field class="sp-full">
+        <mat-label>{{ 'mfa.code' | translate }}</mat-label>
+        <input matInput name="code" [(ngModel)]="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" data-testid="mfa-code" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" class="sp-full" [disabled]="code.trim().length !== 6 || busy" data-testid="mfa-enable">
+        {{ 'mfa.turnOn' | translate }}
+      </button>
+    </form>
+  }
+}

@@ -1,0 +1,28 @@
+<div class="sp-page">
+  <a mat-button class="sp-back" [routerLink]="['/admin/stock-adjustments']"><mat-icon>arrow_back</mat-icon>{{ 'adjustments.title' | translate }}</a>
+
+  @if (adjustment) {
+  <div class="sp-page-header">
+    <h1>{{ 'adjustments.single' | translate }} <span class="sp-code">{{ adjustment.number }}</span></h1>
+  </div>
+  <p class="sp-muted">{{ adjustment.warehouseName }} · {{ adjustment.reasonName }} · {{ adjustment.adjustedAt | date:'medium' }} · {{ adjustment.adjustedByName }}</p>
+
+  <div class="sp-table-wrap">
+    <table mat-table [dataSource]="adjustment.lines" class="sp-table">
+      <ng-container matColumnDef="product">
+        <th mat-header-cell *matHeaderCellDef>{{ 'fields.productId' | translate }}</th>
+        <td mat-cell *matCellDef="let line">{{ line.productName }}<div class="sp-muted sp-small sp-code">{{ line.productSku }}</div></td>
+      </ng-container>
+      <ng-container matColumnDef="quantity">
+        <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'fields.quantityChange' | translate }}</th>
+        <td mat-cell *matCellDef="let line" class="sp-num">
+          <span dir="ltr" [class.sp-positive]="line.quantityChange > 0" [class.sp-negative]="line.quantityChange < 0">{{ line.quantityChange > 0 ? '+' : '' }}{{ line.quantityChange | number:'1.0-4' }}</span>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
+    </table>
+    @if (adjustment.notes) { <p class="notes">{{ adjustment.notes }}</p> }
+  </div>
+  }
+</div>

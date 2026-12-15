@@ -1,0 +1,27 @@
+<mat-toolbar class="bar">
+  @if (handset()) {
+    <button mat-icon-button type="button" (click)="menu.emit()" [attr.aria-label]="'nav.menu' | translate">
+      <mat-icon>menu</mat-icon>
+    </button>
+  }
+  <span class="org" data-testid="organization-name">
+    <mat-icon>apartment</mat-icon>
+    <span class="org-name">{{ organizationName }}</span>
+  </span>
+  <span class="sp-spacer"></span>
+  <app-language-toggle />
+  <button mat-icon-button type="button" [matMenuTriggerFor]="account" [attr.aria-label]="'nav.account' | translate"
+          data-testid="account-menu">
+    <mat-icon>account_circle</mat-icon>
+  </button>
+  <mat-menu #account="matMenu">
+    <div class="who">
+      <div class="who-name">{{ name }}</div>
+      {{ email }} · {{ role | translate }}
+    </div>
+    <a mat-menu-item routerLink="/admin/profile"><mat-icon>person</mat-icon><span>{{ 'nav.myAccount' | translate }}</span></a>
+    <button mat-menu-item type="button" (click)="signOut()" data-testid="sign-out">
+      <mat-icon>logout</mat-icon><span>{{ 'nav.signOut' | translate }}</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>

@@ -1,0 +1,82 @@
+<div class="sp-page">
+  <div class="sp-page-header">
+    <h1>{{ 'stock.transactionsTitle' | translate }}</h1>
+
+  </div>
+
+  <div class="sp-row">
+    <mat-form-field>
+      <mat-label>{{ 'common.search' | translate }}</mat-label>
+      <input matInput [(ngModel)]="searchText" (ngModelChange)="filter()" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.warehouseId' | translate }}</mat-label>
+      <mat-select [(ngModel)]="warehouseId" (ngModelChange)="filter()">
+        <mat-option [value]="null">{{ 'common.all' | translate }}</mat-option>
+        @for (o of warehouses; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.transactionType' | translate }}</mat-label>
+      <mat-select [(ngModel)]="transactionTypeId" (ngModelChange)="filter()">
+        <mat-option [value]="null">{{ 'common.all' | translate }}</mat-option>
+        @for (o of transactionTypes; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'common.from' | translate }}</mat-label>
+      <input matInput [matDatepicker]="fromDatePicker" [(ngModel)]="fromDate" (dateChange)="filter()" />
+      <mat-datepicker-toggle matIconSuffix [for]="fromDatePicker" />
+      <mat-datepicker #fromDatePicker />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'common.to' | translate }}</mat-label>
+      <input matInput [matDatepicker]="toDatePicker" [(ngModel)]="toDate" (dateChange)="filter()" />
+      <mat-datepicker-toggle matIconSuffix [for]="toDatePicker" />
+      <mat-datepicker #toDatePicker />
+    </mat-form-field>
+  </div>
+
+  <div class="sp-table-wrap">
+    <table mat-table [dataSource]="items" class="sp-table" data-testid="list">
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.date' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.createdAt | date:'short' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="product">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.productId' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.productName }}<div class="sp-muted sp-small sp-code">{{ item.productSku }}</div></td>
+    </ng-container>
+    <ng-container matColumnDef="warehouse">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.warehouseId' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.warehouseName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.transactionType' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.transactionTypeName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="qty">
+      <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'fields.quantity' | translate }}</th>
+      <td mat-cell *matCellDef="let item" class="sp-num"><span dir="ltr" [class.sp-positive]="item.quantity > 0" [class.sp-negative]="item.quantity < 0">{{ item.quantity > 0 ? '+' : '' }}{{ item.quantity | number:'1.0-4' }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="after">
+      <th mat-header-cell *matHeaderCellDef class="sp-num">{{ 'stock.balanceAfter' | translate }}</th>
+      <td mat-cell *matCellDef="let item" class="sp-num">{{ item.balanceAfter | number:'1.0-4' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="ref">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.reference' | translate }}</th>
+      <td mat-cell *matCellDef="let item"><span class="sp-code">{{ item.referenceNumber }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="user">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.user' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.userName }}</td>
+    </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+    @if (!items.length) { <p class="sp-muted sp-empty">{{ 'common.noRecords' | translate }}</p> }
+    <mat-paginator [length]="totalCount" [pageIndex]="currentPage - 1" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50]"
+                   (page)="onPage($event)"></mat-paginator>
+  </div>
+</div>

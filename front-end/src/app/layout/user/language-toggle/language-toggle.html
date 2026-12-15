@@ -1,0 +1,5 @@
+<button mat-button type="button" (click)="language.toggle()" data-testid="language-toggle"
+        [attr.lang]="language.isArabic ? 'en' : 'ar'">
+  <mat-icon>translate</mat-icon>
+  {{ language.isArabic ? 'English' : 'العربية' }}
+</button>

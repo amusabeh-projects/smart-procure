@@ -1,0 +1,147 @@
+@use '@angular/material' as mat;
+
+// SmartProcure theme: Material 3, a calm blue, system fonts that cover Latin and Arabic script.
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+      theme-type: light,
+    ),
+    typography: (
+      plain-family: ('Segoe UI', 'SF Pro Text', system-ui, Tahoma, 'Geeza Pro', 'Noto Sans Arabic', Arial, sans-serif),
+      brand-family: ('Segoe UI', 'SF Pro Display', system-ui, Tahoma, 'Geeza Pro', 'Noto Sans Arabic', Arial, sans-serif),
+    ),
+    density: 0,
+  ));
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+// Logical properties everywhere, so Arabic (dir="rtl") mirrors the layout without extra rules.
+.sp-page {
+  max-inline-size: 1100px;
+  margin-inline: auto;
+  padding-block: 24px;
+  padding-inline: 24px;
+}
+
+.sp-page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block-end: 16px;
+
+  h1 { font: var(--mat-sys-headline-small); margin: 0; flex: 1; }
+}
+
+.sp-stack { display: flex; flex-direction: column; gap: 8px; }
+.sp-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.sp-row > mat-form-field { flex: 1 1 220px; }
+.sp-full { inline-size: 100%; }
+.sp-spacer { flex: 1; }
+.sp-muted { color: var(--mat-sys-on-surface-variant); }
+
+.sp-form-error {
+  color: var(--mat-sys-error);
+  background: var(--mat-sys-error-container);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+}
+
+.sp-note {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+}
+
+.sp-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  direction: ltr;
+  unicode-bidi: embed;
+  letter-spacing: 0.05em;
+}
+
+.sp-error-toast { --mat-snack-bar-container-color: var(--mat-sys-error-container); --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container); }
+
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Purchasing and stock screens: same tokens and logical properties as above.
+// ---------------------------------------------------------------------------------------------------------------
+
+.sp-page-header .sp-subtitle { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); margin: 4px 0 0; }
+.sp-page-header .sp-title { flex: 1; }
+.sp-page-header .sp-title h1 { flex: none; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.sp-back { display: inline-flex; align-items: center; gap: 4px; margin-block-end: 8px; }
+[dir='rtl'] .sp-back mat-icon { transform: scaleX(-1); }
+
+.sp-table-wrap { background: var(--mat-sys-surface); border-radius: 12px; overflow: auto; }
+.sp-table { inline-size: 100%; background: transparent; }
+.sp-table .mat-mdc-row:hover { background: var(--mat-sys-surface-container-low); }
+.sp-table a { color: var(--mat-sys-primary); text-decoration: none; }
+.sp-empty { padding: 24px; text-align: center; }
+.sp-num { text-align: end; white-space: nowrap; }
+.sp-small { font: var(--mat-sys-body-small); }
+
+.sp-status { display: inline-block; padding: 2px 10px; border-radius: 10px; font: var(--mat-sys-label-medium); white-space: nowrap;
+  background: var(--mat-sys-surface-container-highest); color: var(--mat-sys-on-surface-variant); }
+.sp-status.good { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+.sp-status.pending { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.sp-status.attention { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+.sp-status.bad { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+
+.sp-badge { margin-inline-start: 8px; padding: 2px 8px; border-radius: 10px; font: var(--mat-sys-label-small);
+  background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+
+.sp-card-form { display: flex; flex-direction: column; gap: 4px; }
+.sp-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 8px; }
+.sp-section-title { font: var(--mat-sys-title-medium); margin-block: 16px 8px; display: flex; align-items: center; gap: 8px; }
+.sp-section-title .sp-spacer { flex: 1; }
+
+.sp-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.sp-two-cols { display: grid; gap: 16px; grid-template-columns: 2fr 1fr; align-items: start; }
+@media (max-width: 900px) { .sp-two-cols { grid-template-columns: 1fr; } }
+.sp-stack-lg { display: flex; flex-direction: column; gap: 16px; }
+
+.sp-stat { display: flex; align-items: center; gap: 16px; text-decoration: none; color: inherit; }
+.sp-stat mat-icon { inline-size: 40px; block-size: 40px; font-size: 24px; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+.sp-stat .value { font: var(--mat-sys-headline-small); }
+.sp-stat .label { font: var(--mat-sys-body-medium); color: var(--mat-sys-on-surface-variant); }
+a.sp-stat-card { text-decoration: none; display: block; }
+a.sp-stat-card:hover .mat-mdc-card { border-color: var(--mat-sys-primary); }
+
+.sp-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.sp-dl dt { color: var(--mat-sys-on-surface-variant); }
+.sp-dl dd { margin: 0; }
+
+.sp-lines td.mat-mdc-cell { padding-block: 4px; }
+.sp-lines .mat-mdc-form-field { inline-size: 100%; }
+.sp-lines .mat-mdc-form-field-subscript-wrapper { display: none; }
+.sp-total { text-align: end; font: var(--mat-sys-title-medium); margin-block: 12px; }
+
+.sp-positive { color: var(--mat-sys-primary); }
+.sp-negative { color: var(--mat-sys-error); }
+
+.sp-progress { position: fixed; inset-block-start: 0; inset-inline: 0; z-index: 1000; }
+
+@media print { .sp-no-print { display: none !important; } }
+
+.sp-click { cursor: pointer; }
+[dir='rtl'] .sp-chevron { transform: scaleX(-1); }
+a.sp-stat-card { color: inherit; }
+.mat-mdc-card-header + .mat-mdc-card-content { padding-block-start: 12px; }

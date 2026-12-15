@@ -1,0 +1,53 @@
+<h1>{{ 'signUp.title' | translate }}</h1>
+<p class="sp-muted">{{ 'signUp.subtitle' | translate }}</p>
+@if (error) { <p class="sp-form-error" role="alert" data-testid="form-error">{{ error }}</p> }
+<form (ngSubmit)="submit()" class="sp-stack">
+  <mat-form-field>
+    <mat-label>{{ 'fields.yourName' | translate }}</mat-label>
+    <input matInput name="fullName" [(ngModel)]="model.fullName" maxlength="200" autocomplete="name" data-testid="name" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'fields.workEmail' | translate }}</mat-label>
+    <input matInput type="email" name="email" [(ngModel)]="model.email" maxlength="256" autocomplete="email" data-testid="email" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'fields.password' | translate }}</mat-label>
+    <input matInput type="password" name="password" [(ngModel)]="model.password" autocomplete="new-password" data-testid="password" />
+    <mat-hint>{{ 'fields.passwordHint' | translate }}</mat-hint>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'fields.organizationName' | translate }}</mat-label>
+    <input matInput name="organizationName" [(ngModel)]="model.organizationName" (ngModelChange)="onOrganizationNameChange()"
+           maxlength="200" autocomplete="organization" data-testid="organization" />
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'fields.webAddress' | translate }}</mat-label>
+    <input matInput name="slug" [(ngModel)]="model.slug" class="sp-code" dir="ltr" maxlength="63" data-testid="slug"
+           (input)="onSlugInput()" (blur)="checkSlug()" />
+    @switch (slugState) {
+      @case ('ok') { <mat-hint data-testid="slug-ok">{{ 'signUp.slugAvailable' | translate }}</mat-hint> }
+      @case ('taken') { <mat-hint class="bad">{{ 'signUp.slugUnavailable' | translate }}</mat-hint> }
+      @default { <mat-hint>{{ 'signUp.slugHint' | translate }}</mat-hint> }
+    }
+  </mat-form-field>
+  <div class="sp-row">
+    <mat-form-field>
+      <mat-label>{{ 'fields.industry' | translate }}</mat-label>
+      <mat-select name="industryId" [(ngModel)]="model.industryId" data-testid="industry">
+        @for (industry of industries; track industry.id) {
+          <mat-option [value]="industry.id">{{ industry.value }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.country' | translate }}</mat-label>
+      <mat-select name="countryId" [(ngModel)]="model.countryId" data-testid="country">
+        @for (country of countries; track country.id) {
+          <mat-option [value]="country.id">{{ country.value }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+  <button mat-flat-button type="submit" [disabled]="busy" data-testid="sign-up">{{ 'signUp.submit' | translate }}</button>
+</form>
+<p class="links"><a routerLink="/login">{{ 'signUp.haveAccount' | translate }}</a></p>

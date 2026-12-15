@@ -1,0 +1,124 @@
+<div class="sp-page">
+  <div class="sp-page-header">
+    <h1>{{ 'organization.title' | translate }}</h1>
+  </div>
+
+  @if (organization && !organization.isSetupCompleted) {
+    <mat-card appearance="outlined" class="setup">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>rocket_launch</mat-icon>
+        <mat-card-title>{{ 'dashboard.finishTitle' | translate }}</mat-card-title>
+        <mat-card-subtitle>{{ 'organization.setupText' | translate }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions align="end">
+        <button mat-flat-button type="button" (click)="completeSetup()" data-testid="finish-setup">{{ 'organization.finish' | translate }}</button>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  @if (model) {
+  <div class="sp-two-cols">
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>{{ 'organization.profile' | translate }}</mat-card-title></mat-card-header>
+      <mat-card-content>
+        @if (error) { <p class="sp-form-error" role="alert">{{ error }}</p> }
+        <form (ngSubmit)="save()" class="sp-card-form">
+          <div class="sp-row">
+            <mat-form-field>
+              <mat-label>{{ 'fields.nameEn' | translate }}</mat-label>
+              <input matInput name="name" [(ngModel)]="model.name" maxlength="200" required />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.nameAr' | translate }}</mat-label>
+              <input matInput name="nameAr" [(ngModel)]="model.nameAr" maxlength="200" dir="rtl" />
+            </mat-form-field>
+          </div>
+          <div class="sp-row">
+            <mat-form-field>
+              <mat-label>{{ 'fields.legalName' | translate }}</mat-label>
+              <input matInput name="legalName" [(ngModel)]="model.legalName" maxlength="300" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.taxNumber' | translate }}</mat-label>
+              <input matInput name="taxNumber" [(ngModel)]="model.taxNumber" maxlength="50" dir="ltr" />
+            </mat-form-field>
+          </div>
+          <div class="sp-row">
+            <mat-form-field>
+              <mat-label>{{ 'fields.email' | translate }}</mat-label>
+              <input matInput type="email" name="email" [(ngModel)]="model.email" maxlength="256" dir="ltr" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.phone' | translate }}</mat-label>
+              <input matInput name="phone" [(ngModel)]="model.phone" maxlength="50" dir="ltr" />
+            </mat-form-field>
+          </div>
+          <mat-form-field class="sp-full">
+            <mat-label>{{ 'fields.postalAddress' | translate }}</mat-label>
+            <input matInput name="address" [(ngModel)]="model.address" maxlength="500" />
+          </mat-form-field>
+          <div class="sp-row">
+            <mat-form-field>
+              <mat-label>{{ 'fields.country' | translate }}</mat-label>
+              <mat-select name="countryId" [(ngModel)]="model.countryId">
+                @for (o of countries; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.currency' | translate }}</mat-label>
+              <mat-select name="currencyId" [(ngModel)]="model.currencyId">
+                @for (o of currencies; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.industry' | translate }}</mat-label>
+              <mat-select name="industryId" [(ngModel)]="model.industryId">
+                @for (o of industries; track o.id) { <mat-option [value]="o.id">{{ o.value }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="sp-row">
+            <mat-form-field>
+              <mat-label>{{ 'fields.timeZone' | translate }}</mat-label>
+              <input matInput name="timeZone" [(ngModel)]="model.timeZone" maxlength="64" dir="ltr" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'fields.orgLanguage' | translate }}</mat-label>
+              <mat-select name="defaultLanguage" [(ngModel)]="model.defaultLanguage">
+                <mat-option value="en">English</mat-option>
+                <mat-option value="ar">العربية</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="sp-form-actions">
+            <button mat-flat-button type="submit" [disabled]="busy">{{ 'common.save' | translate }}</button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>{{ 'organization.subscription' | translate }}</mat-card-title>
+        <mat-card-subtitle class="sp-code">{{ organization?.slug }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <dl class="sp-dl">
+          <dt>{{ 'organization.plan' | translate }}</dt><dd>{{ organization?.subscriptionPlanName }}</dd>
+          <dt>{{ 'fields.status' | translate }}</dt><dd>{{ organization?.statusName }}</dd>
+          @if (organization?.trialEndsAt) {
+            <dt>{{ 'organization.trialEnds' | translate }}</dt><dd>{{ organization?.trialEndsAt | date }}</dd>
+          }
+          <dt>{{ 'nav.members' | translate }}</dt><dd>{{ organization?.usersCount }} / {{ organization?.maxUsers }}</dd>
+          <dt>{{ 'nav.branches' | translate }}</dt><dd>{{ organization?.branchesCount }} / {{ organization?.maxBranches }}</dd>
+          <dt>{{ 'nav.warehouses' | translate }}</dt><dd>{{ organization?.warehousesCount }} / {{ organization?.maxWarehouses }}</dd>
+        </dl>
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-button routerLink="/admin/branches"><mat-icon>storefront</mat-icon>{{ 'nav.branches' | translate }}</a>
+        <a mat-button routerLink="/admin/users"><mat-icon>group</mat-icon>{{ 'nav.members' | translate }}</a>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+  }
+</div>

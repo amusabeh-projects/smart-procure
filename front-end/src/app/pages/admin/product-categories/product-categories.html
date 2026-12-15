@@ -1,0 +1,66 @@
+<div class="sp-page">
+  <div class="sp-page-header">
+    <h1>{{ 'productCategory.title' | translate }}</h1>
+    @if (canManage) {
+    <a mat-flat-button [routerLink]="['/admin/product-categories/create']" data-testid="create">
+      <mat-icon>add</mat-icon>{{ 'productCategory.add' | translate }}
+    </a>
+    }
+  </div>
+
+  <div class="sp-row">
+    <mat-form-field>
+      <mat-label>{{ 'common.search' | translate }}</mat-label>
+      <input matInput [(ngModel)]="searchText" (ngModelChange)="filter()" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'fields.status' | translate }}</mat-label>
+      <mat-select [(ngModel)]="isActive" (ngModelChange)="filter()">
+        <mat-option [value]="null">{{ 'common.all' | translate }}</mat-option>
+        <mat-option [value]="true">{{ 'common.active' | translate }}</mat-option>
+        <mat-option [value]="false">{{ 'common.inactive' | translate }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div class="sp-table-wrap">
+    <table mat-table [dataSource]="items" class="sp-table" data-testid="list">
+    <ng-container matColumnDef="code">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.code' | translate }}</th>
+      <td mat-cell *matCellDef="let item"><span class="sp-code">{{ item.code }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.name' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.name }}@if (item.nameAr) { <div class="sp-muted sp-small">{{ item.nameAr }}</div> }</td>
+    </ng-container>
+    <ng-container matColumnDef="parent">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.parentId' | translate }}</th>
+      <td mat-cell *matCellDef="let item">{{ item.parentName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="active">
+      <th mat-header-cell *matHeaderCellDef>{{ 'fields.status' | translate }}</th>
+      <td mat-cell *matCellDef="let item"><span class="sp-status" [class.good]="item.isActive">{{ (item.isActive ? 'common.active' : 'common.inactive') | translate }}</span></td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let item" class="sp-num">
+        @if (canManage) {
+          <button mat-icon-button type="button" [matMenuTriggerFor]="actions" [attr.aria-label]="'common.actions' | translate">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #actions="matMenu">
+            <a mat-menu-item [routerLink]="['/admin/product-categories/edit', item.id]"><mat-icon>edit</mat-icon><span>{{ 'common.edit' | translate }}</span></a>
+            <button mat-menu-item type="button" (click)="delete(item)"><mat-icon>delete</mat-icon><span>{{ 'common.delete' | translate }}</span></button>
+          </mat-menu>
+        }
+      </td>
+    </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+    @if (!items.length) { <p class="sp-muted sp-empty">{{ 'common.noRecords' | translate }}</p> }
+    <mat-paginator [length]="totalCount" [pageIndex]="currentPage - 1" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50]"
+                   (page)="onPage($event)"></mat-paginator>
+  </div>
+</div>

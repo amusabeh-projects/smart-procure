@@ -1,0 +1,32 @@
+export interface OrganizationDTO {
+  id: number;
+  name: string;
+  nameAr?: string | null;
+  slug: string;
+  legalName?: string | null;
+  taxNumber?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  countryId: number;
+  currencyId: number;
+  industryId: number;
+  timeZone: string;
+  defaultLanguage: string;
+  statusId: number;
+  subscriptionPlanId: number;
+  trialEndsAt?: string | null;
+  isSetupCompleted: boolean;
+  countryName?: string;
+  currencyName?: string;
+  currencyCode?: string;
+  industryName?: string;
+  statusName?: string;
+  subscriptionPlanName?: string;
+  maxUsers: number;
+  maxBranches: number;
+  maxWarehouses: number;
+  usersCount: number;
+  branchesCount: number;
+  warehousesCount: number;
+}
